@@ -1,0 +1,448 @@
+{
+  "dataset_name": "Global E-Commerce Sales",
+  "n_rows": 10000,
+  "n_columns": 26,
+  "columns": [
+    {
+      "name": "Order_ID",
+      "dtype": "str",
+      "role": "identifier",
+      "description": "Unique order identifier, e.g. ORD-000001. One row per order.",
+      "n_unique": 10000,
+      "n_null": 0,
+      "samples": [
+        "ORD-000001",
+        "ORD-000002",
+        "ORD-000003",
+        "ORD-000004",
+        "ORD-000005"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Order_Date",
+      "dtype": "datetime64[us]",
+      "role": "datetime",
+      "description": "Date the order was placed (YYYY-MM-DD), 2021-01-05 to 2024-12-24.",
+      "n_unique": 1355,
+      "n_null": 0,
+      "samples": [
+        "2023-10-14",
+        "2023-09-09",
+        "2023-10-03",
+        "2023-03-21",
+        "2023-07-13"
+      ],
+      "min": "2021-01-05",
+      "max": "2024-12-24"
+    },
+    {
+      "name": "Year",
+      "dtype": "int16",
+      "role": "numeric",
+      "description": "Year of Order_Date.",
+      "n_unique": 4,
+      "n_null": 0,
+      "samples": [
+        "2023",
+        "2022",
+        "2024",
+        "2021"
+      ],
+      "min": "2021",
+      "max": "2024"
+    },
+    {
+      "name": "Month",
+      "dtype": "int8",
+      "role": "numeric",
+      "description": "Month number of Order_Date, 1-12.",
+      "n_unique": 12,
+      "n_null": 0,
+      "samples": [
+        "8",
+        "5",
+        "10",
+        "6",
+        "12"
+      ],
+      "min": "1",
+      "max": "12"
+    },
+    {
+      "name": "Quarter",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Calendar quarter of Order_Date, Q1-Q4.",
+      "n_unique": 4,
+      "n_null": 0,
+      "samples": [
+        "Q3",
+        "Q2",
+        "Q4",
+        "Q1"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Season",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Season of the order month (northern hemisphere): Winter Dec-Feb, Spring Mar-May, Summer Jun-Aug, Fall Sep-Nov.",
+      "n_unique": 4,
+      "n_null": 0,
+      "samples": [
+        "Summer",
+        "Fall",
+        "Spring",
+        "Winter"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Customer_ID",
+      "dtype": "str",
+      "role": "identifier",
+      "description": "Customer identifier; one customer can place several orders.",
+      "n_unique": 5348,
+      "n_null": 0,
+      "samples": [
+        "CUST-02229",
+        "CUST-02063",
+        "CUST-05376",
+        "CUST-01015",
+        "CUST-01842"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Customer_Gender",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Customer gender, Male or Female.",
+      "n_unique": 2,
+      "n_null": 0,
+      "samples": [
+        "Female",
+        "Male"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Customer_Segment",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Customer tier: New, Regular, Premium or VIP.",
+      "n_unique": 4,
+      "n_null": 0,
+      "samples": [
+        "Regular",
+        "Premium",
+        "New",
+        "VIP"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Region",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Global region: North America, Europe, Middle East or Asia.",
+      "n_unique": 4,
+      "n_null": 0,
+      "samples": [
+        "North America",
+        "Asia",
+        "Middle East",
+        "Europe"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Country",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Customer country (18 countries), each belonging to one Region.",
+      "n_unique": 18,
+      "n_null": 0,
+      "samples": [
+        "Mexico",
+        "Canada",
+        "USA",
+        "India",
+        "China"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Category",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Main product category (5 categories).",
+      "n_unique": 5,
+      "n_null": 0,
+      "samples": [
+        "Books & Media",
+        "Home & Kitchen",
+        "Beauty & Health",
+        "Clothing",
+        "Electronics"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Sub_Category",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Product sub-category (14), each belonging to one Category.",
+      "n_unique": 14,
+      "n_null": 0,
+      "samples": [
+        "Skincare",
+        "Books",
+        "Software",
+        "Supplements",
+        "Women's Wear"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Product_Name",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Specific product name (70 products).",
+      "n_unique": 70,
+      "n_null": 0,
+      "samples": [
+        "Moisturizing Cream",
+        "Adobe Creative Cloud",
+        "Vitamin C Serum",
+        "Antivirus Pro",
+        "Rich Dad Poor Dad"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Unit_Price",
+      "dtype": "float64",
+      "role": "numeric",
+      "description": "Price per unit in USD before discount.",
+      "n_unique": 8391,
+      "n_null": 0,
+      "samples": [
+        "15.78",
+        "21.87",
+        "23.45",
+        "34.49",
+        "142.05"
+      ],
+      "min": "10.01",
+      "max": "2497.76"
+    },
+    {
+      "name": "Quantity",
+      "dtype": "int8",
+      "role": "numeric",
+      "description": "Units ordered, 1-10.",
+      "n_unique": 10,
+      "n_null": 0,
+      "samples": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "min": "1",
+      "max": "10"
+    },
+    {
+      "name": "Discount",
+      "dtype": "float64",
+      "role": "numeric",
+      "description": "Discount rate applied to the order, 0.0-0.5 (0.2 means 20%).",
+      "n_unique": 9,
+      "n_null": 0,
+      "samples": [
+        "0.0",
+        "0.25",
+        "0.05",
+        "0.3",
+        "0.4"
+      ],
+      "min": "0.0",
+      "max": "0.5"
+    },
+    {
+      "name": "Revenue",
+      "dtype": "float64",
+      "role": "numeric",
+      "description": "Order revenue in USD after discount = Unit_Price x Quantity x (1 - Discount).",
+      "n_unique": 9066,
+      "n_null": 0,
+      "samples": [
+        "20.18",
+        "53.09",
+        "84.11",
+        "15.3",
+        "165.66"
+      ],
+      "min": "5.33",
+      "max": "19966.5"
+    },
+    {
+      "name": "Cost",
+      "dtype": "float64",
+      "role": "numeric",
+      "description": "Total cost of goods sold for the order in USD.",
+      "n_unique": 8824,
+      "n_null": 0,
+      "samples": [
+        "23.03",
+        "24.11",
+        "117.63",
+        "123.2",
+        "14.28"
+      ],
+      "min": "4.85",
+      "max": "15729.67"
+    },
+    {
+      "name": "Profit",
+      "dtype": "float64",
+      "role": "numeric",
+      "description": "Net profit in USD = Revenue - Cost (shipping cost not included). Can be negative.",
+      "n_unique": 7973,
+      "n_null": 0,
+      "samples": [
+        "10.38",
+        "3.37",
+        "10.08",
+        "6.9",
+        "14.83"
+      ],
+      "min": "-1572.9",
+      "max": "9144.15"
+    },
+    {
+      "name": "Profit_Margin_%",
+      "dtype": "float64",
+      "role": "numeric",
+      "description": "Profit as a percentage of Revenue = Profit / Revenue x 100.",
+      "n_unique": 5263,
+      "n_null": 0,
+      "samples": [
+        "26.96",
+        "28.75",
+        "29.48",
+        "34.49",
+        "35.49"
+      ],
+      "min": "-50.0",
+      "max": "54.99"
+    },
+    {
+      "name": "Shipping_Cost",
+      "dtype": "float64",
+      "role": "numeric",
+      "description": "Shipping cost in USD, recorded separately from Cost and Profit.",
+      "n_unique": 5276,
+      "n_null": 0,
+      "samples": [
+        "5.14",
+        "7.84",
+        "9.95",
+        "3.86",
+        "5.4"
+      ],
+      "min": "2.0",
+      "max": "99.99"
+    },
+    {
+      "name": "Shipping_Method",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Shipping service: Standard, Express, Overnight or Economy.",
+      "n_unique": 4,
+      "n_null": 0,
+      "samples": [
+        "Overnight",
+        "Economy",
+        "Express",
+        "Standard"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Shipping_Days",
+      "dtype": "int8",
+      "role": "numeric",
+      "description": "Days taken to deliver the order.",
+      "n_unique": 23,
+      "n_null": 0,
+      "samples": [
+        "10",
+        "8",
+        "7",
+        "9",
+        "5"
+      ],
+      "min": "3",
+      "max": "25"
+    },
+    {
+      "name": "Payment_Method",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Payment method used (7 methods, e.g. Credit Card, PayPal, Apple Pay, Cash on Delivery).",
+      "n_unique": 7,
+      "n_null": 0,
+      "samples": [
+        "Debit Card",
+        "PayPal",
+        "Credit Card",
+        "Bank Transfer",
+        "Google Pay"
+      ],
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "Order_Status",
+      "dtype": "category",
+      "role": "categorical",
+      "description": "Order outcome: Delivered, Returned, Cancelled or Processing.",
+      "n_unique": 4,
+      "n_null": 0,
+      "samples": [
+        "Delivered",
+        "Returned",
+        "Processing",
+        "Cancelled"
+      ],
+      "min": null,
+      "max": null
+    }
+  ],
+  "business_rules": [
+    "Revenue = Unit_Price * Quantity * (1 - Discount).",
+    "Profit = Revenue - Cost. Shipping_Cost is NOT included in Profit or Cost.",
+    "Profit_Margin_% = Profit / Revenue * 100. Average margins with care; prefer total Profit / total Revenue for group margins.",
+    "Cancelled and Returned orders still carry Revenue and Profit values in the data.",
+    "Default revenue policy: \"realised\" figures use only orders with Order_Status in (Delivered, Processing); state when all orders are used instead.",
+    "Quarter is the calendar quarter; Season follows northern-hemisphere months.",
+    "The data is synthetic (fictional store, no real customers)."
+  ]
+}

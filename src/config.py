@@ -17,6 +17,10 @@ DATA_RAW_DIR: Path = PROJECT_ROOT / "data" / "raw"
 DATA_PROCESSED_DIR: Path = PROJECT_ROOT / "data" / "processed"
 DATASET_PATH: Path = DATA_RAW_DIR / "ecommerce_sales_dataset.csv"
 SCHEMA_PATH: Path = PROJECT_ROOT / "data" / "schema.json"
+DOCS_DIR: Path = PROJECT_ROOT / "docs"
+
+# Approved revenue policy: "realised" KPIs count only these order statuses.
+REALISED_STATUSES: tuple[str, ...] = ("Delivered", "Processing")
 
 # Real environment variables take precedence over values in .env.
 load_dotenv(PROJECT_ROOT / ".env", override=False)

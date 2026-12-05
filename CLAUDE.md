@@ -64,6 +64,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py
 pytest -q
+python -m scripts.build_schema      # regenerate data/schema.json
+python -m scripts.inspect_dataset   # regenerate docs/data_facts.md
 ```
 
 ## Testing and verification
