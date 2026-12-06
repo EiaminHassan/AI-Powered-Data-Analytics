@@ -7,36 +7,45 @@ the entity or measure. Format 0-2: bold first sentence and >= 2 bullets; 60-250 
 Q10 is a follow-up asked with memory of Q10a ("Which region has the highest total profit?").
 Seconds = total pipeline time; a rate-limited question is rerun once after a 60 s wait (not counted).
 
+## v1 -> v2 comparison
+
+v1 = Phase 5 first run (`benchmarks/history/v1/`); v2 = after the Phase 5 review fixes.
+
+| Provider | Accuracy v1 -> v2 | Completeness v1 -> v2 | Format v1 -> v2 | Median s v1 -> v2 |
+| --- | --- | --- | --- | --- |
+| groq / openai/gpt-oss-120b | 9/10 -> 10/10 | 20/20 -> 20/20 | 10/20 -> 14/20 | 1.6 -> 1.6 |
+| ollama / qwen2.5-coder:3b | 8/10 -> 8/10 | 19/20 -> 19/20 | 14/20 -> 17/20 | 18.4 -> 20.4 |
+
 ## groq / openai/gpt-oss-120b
 
 | # | Question | Accuracy | Completeness | Format | Seconds | Retried | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | What is the total revenue across all orders? | 1 | 2 | 1 | 1.6 | no |  |
+| 1 | What is the total revenue across all orders? | 1 | 2 | 1 | 1.7 | no |  |
 | 2 | Which country generated the highest revenue? | 1 | 2 | 1 | 1.6 | no |  |
-| 3 | How many orders were cancelled in 2024? | 1 | 2 | 1 | 1.3 | no |  |
-| 4 | What is the average discount given to VIP customers? | 0 | 2 | 1 | 1.9 | no |  |
-| 5 | Which payment method is used most often? | 1 | 2 | 1 | 2.0 | no |  |
-| 6 | What is the profit margin of the Electronics category? | 1 | 2 | 1 | 1.6 | no |  |
-| 7 | Which month of 2023 had the highest revenue? | 1 | 2 | 1 | 1.6 | no |  |
-| 8 | What is the realised revenue, counting only delivered and processing orders? | 1 | 2 | 1 | 1.8 | no |  |
-| 9 | What percentage of orders with a discount above 40% made a loss? | 1 | 2 | 1 | 1.8 | no |  |
-| 10 | And in 2024 only? | 1 | 2 | 1 | 1.4 | no |  |
+| 3 | How many orders were cancelled in 2024? | 1 | 2 | 1 | 1.5 | no |  |
+| 4 | What is the average discount given to VIP customers? | 1 | 2 | 1 | 1.4 | no |  |
+| 5 | Which payment method is used most often? | 1 | 2 | 2 | 1.7 | no |  |
+| 6 | What is the profit margin of the Electronics category? | 1 | 2 | 2 | 1.4 | no |  |
+| 7 | Which month of 2023 had the highest revenue? | 1 | 2 | 1 | 1.7 | no |  |
+| 8 | What is the realised revenue, counting only delivered and processing orders? | 1 | 2 | 2 | 1.1 | no |  |
+| 9 | What percentage of orders with a discount above 40% made a loss? | 1 | 2 | 2 | 1.6 | no |  |
+| 10 | And in 2024 only? | 1 | 2 | 1 | 1.7 | no |  |
 
-Totals: accuracy **9/10**, completeness **20/20**, format **10/20**, median **1.6 s** per question.
+Totals: accuracy **10/10**, completeness **20/20**, format **14/20**, median **1.6 s** per question.
 
 ## ollama / qwen2.5-coder:3b
 
 | # | Question | Accuracy | Completeness | Format | Seconds | Retried | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | What is the total revenue across all orders? | 1 | 2 | 1 | 71.7 | no |  |
-| 2 | Which country generated the highest revenue? | 1 | 2 | 1 | 13.3 | no |  |
-| 3 | How many orders were cancelled in 2024? | 1 | 2 | 1 | 13.5 | no |  |
-| 4 | What is the average discount given to VIP customers? | 0 | 2 | 1 | 11.8 | no |  |
-| 5 | Which payment method is used most often? | 0 | 1 | 2 | 11.5 | no |  |
-| 6 | What is the profit margin of the Electronics category? | 1 | 2 | 2 | 18.2 | no |  |
-| 7 | Which month of 2023 had the highest revenue? | 1 | 2 | 2 | 20.4 | no |  |
-| 8 | What is the realised revenue, counting only delivered and processing orders? | 1 | 2 | 1 | 18.6 | no |  |
-| 9 | What percentage of orders with a discount above 40% made a loss? | 1 | 2 | 2 | 20.0 | no |  |
-| 10 | And in 2024 only? | 1 | 2 | 1 | 33.1 | no |  |
+| 1 | What is the total revenue across all orders? | 1 | 2 | 2 | 79.9 | no |  |
+| 2 | Which country generated the highest revenue? | 1 | 2 | 2 | 20.3 | no |  |
+| 3 | How many orders were cancelled in 2024? | 1 | 2 | 2 | 27.3 | no |  |
+| 4 | What is the average discount given to VIP customers? | 0 | 2 | 1 | 15.5 | no |  |
+| 5 | Which payment method is used most often? | 0 | 1 | 2 | 16.2 | no |  |
+| 6 | What is the profit margin of the Electronics category? | 1 | 2 | 1 | 19.9 | no |  |
+| 7 | Which month of 2023 had the highest revenue? | 1 | 2 | 1 | 20.4 | no |  |
+| 8 | What is the realised revenue, counting only delivered and processing orders? | 1 | 2 | 2 | 22.3 | no |  |
+| 9 | What percentage of orders with a discount above 40% made a loss? | 1 | 2 | 2 | 19.6 | no |  |
+| 10 | And in 2024 only? | 1 | 2 | 2 | 34.3 | no |  |
 
-Totals: accuracy **8/10**, completeness **19/20**, format **14/20**, median **18.4 s** per question.
+Totals: accuracy **8/10**, completeness **19/20**, format **17/20**, median **20.4 s** per question.

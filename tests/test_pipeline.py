@@ -133,3 +133,10 @@ def test_markdown_formatting() -> None:
     assert "| Region | Revenue | N |" in text and "| Asia | 1,234,567.89 | 1,857 |" in text
     assert "(showing 50 of 60 rows)" in text
     assert text.count("| Asia |") == 50
+
+
+def test_answer_is_normalized(df: pd.DataFrame, schema: DatasetSchema) -> None:
+    """The stored answer has a blank line between the last bullet and "**Why it matters:**"."""
+    client = FakeClient([_code_json(GOOD_CODE), "**Europe leads.**\n- Europe 30\n**Why it matters:** focus."])
+    out = run_question("Top region by profit?", df, schema, client)
+    assert out.answer_markdown == "**Europe leads.**\n- Europe 30\n\n**Why it matters:** focus."

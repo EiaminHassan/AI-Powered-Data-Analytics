@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-06 (Phase 5 completed — awaiting verification; M3 reached, pending verification)
+Last updated: 2026-12-07 (Phase 5 verified PASS WITH MINOR ISSUES; review fixes applied; Task B complete, M3 reached)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built on 2026-12-06 (awaiting verification); M3 reached (pending verification).
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached.
 
 ## Current phase
-Phase 5: Insights, conversation memory and benchmark (COMPLETED — AWAITING VERIFICATION)
+Phase 6: Dashboard, filters and chart suite (NOT STARTED)
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -19,7 +19,7 @@ Phase 5: Insights, conversation memory and benchmark (COMPLETED — AWAITING VER
 | 2 | Dataset loading, inspection and schema | Completed — verified PASS WITH MINOR ISSUES (2026-12-05) | PASS WITH MINOR ISSUES |
 | 3 | Data quality, query engine and performance (M2) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 4 | LLM client, prompt design and safe text-to-code | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
-| 5 | Insights, conversation memory and benchmark (M3) | Completed — awaiting verification (2026-12-06) | - |
+| 5 | Insights, conversation memory and benchmark (M3) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 6 | Dashboard, filters and chart suite | Not started | - |
 | 7 | AI-driven charts and exports | Not started | - |
 | 8 | Advanced features: Compare (D5) and Data Story (D6) | Not started | - |
@@ -255,6 +255,48 @@ openai 3.65.0, python-dotenv 1.2.4, fpdf2 2.9.0, python-docx 1.2.0, pytest 9.2.0
   and the retry keep the reply format correct in the runs above.
 - The UI shows the full dataset; global filters are Phase 6.
 
+### Phase 5 review fixes (2026-12-07, after the PASS WITH MINOR ISSUES verdict) — Task B complete, milestone M3 reached
+- Evidence kept: v1 `benchmarks/results.md`, `results_ollama.json`, `results_groq.json` copied to `benchmarks/history/v1/` (to be committed).
+- `src/llm/insights.py`: `OUTLINES` gives each preset a fixed list of "###" sections in table order (overview: Key figures,
+  Category share, Order status mix, Top products, Bottom products; trend: Yearly trend, Monthly revenue, Best and worst month,
+  Region comparison, Customer segment comparison; anomaly: Outlier counts, Largest orders and losses (2 tables), Discounts and
+  losses, Unusual months, Shipping cost vs speed). The prompt lists them and says "Write every section, no extra sections";
+  each table is labelled with its section. 250-450 words and numbers-only-from-tables kept. New `section_for_tables()`.
+- `src/llm/prompts.py`: code rules "Round money to 2 dp; keep rates and ratios to 4 dp (or as a percentage with 2 dp)." and
+  "For 'which / most / highest / lowest' questions, return the top rows with their values (sort_values + head), never only a label
+  from idxmax/idxmin."; answer rules "Use at least 3 bullets, each containing a number from the table." and "When comparing the top
+  two values, state the % gap; call a difference small only if it is under 5%." (layout now 3-5 bullets; the old "Note: the
+  differences are small" line removed; the % gap is named as the only calculation allowed, since the no-new-numbers rule forbade it).
+- `src/llm/formatting.py`: `normalize_markdown()` inserts a blank line between a list item and a following non-list line (skips
+  indented continuations and code fences; idempotent). Applied in `pipeline.run_question` (answer) and `insights.run_insight`
+  (report), so both display and memory get the normalised text.
+- `scripts/run_benchmark.py`: `PREVIEW_ROWS = 50` result rows per question in the JSON (was 5); `comparison_section()` adds a
+  "v1 -> v2" table to `benchmarks/results.md` from `benchmarks/history/v1/` (kept on every rebuild).
+- `src/ui/tab_assistant.py`: docstring for the nested `target()`.
+- Tests: new `tests/test_formatting.py` (11), +6 in test_insights (incl. 3 parametrised), +2 test_prompts, +1 test_pipeline, +1 test_benchmark.
+
+### Phase 5 review-fix checks run on 2026-12-07
+- `pytest -q` -> `196 passed in 8.92s` (175 earlier + 21 new).
+- `python -m scripts.run_benchmark --provider ollama` -> accuracy **8/10**, completeness **19/20**, format **17/20**, median **20.4 s**.
+  Misses unchanged: Q4 code still `.mean().round(2)` (0.19); Q5 still `value_counts().idxmax()` and the answer invents "100%".
+- `python -m scripts.run_benchmark --provider groq` -> accuracy **10/10**, completeness **20/20**, format **14/20**, median **1.6 s**
+  (rate limit hit 3 times, each rerun once after 60 s). Q4 now `.round(4)` -> correct.
+- Benchmark totals v1 -> v2: Ollama 8/10, 19/20, 14/20, 18.4 s -> 8/10, 19/20, 17/20, 20.4 s;
+  Groq 9/10, 20/20, 10/20, 1.6 s -> 10/10, 20/20, 14/20, 1.6 s.
+- Anomaly preset, Groq (default settings): all 5 sections present in order, 387 words, 2.1 s.
+- Anomaly preset, Ollama: FAILED with default settings — timed out at 120 s twice; with `LLM_TIMEOUT_SECONDS=300` it was cut off
+  at `INSIGHT_MAX_TOKENS = 1200` (135.7 s). Diagnostic call with max_tokens 3000: all 5 sections present in order, but 504 words
+  (lists every table row) and one wrong claim ("Overnight being the fastest").
+
+### Phase 5 known issues (after review fixes)
+- Ollama 3B cannot finish a preset report within the default 120 s timeout / 1,200 max tokens. Options for the owner: raise
+  INSIGHT_MAX_TOKENS (e.g. 2,000) and LLM_TIMEOUT_SECONDS locally, or accept presets as Groq-quality only. Not changed (outside the brief).
+- `formatting.format_value` shows every float to 2 dp, so the answer LLM still sees 0.19 even when code keeps 0.1852 (Groq Q4 answer
+  says "0.19 %"). The 4 dp code rule only helps the accuracy check until the display formatting is changed. Not changed.
+- The % gap is computed by the LLM; the 3B model produced a meaningless gap for a one-row result (Q5). A code-computed gap passed
+  to the answer prompt would be more reliable.
+- Groq answers still often below 60 words (format 14/20). Groq anomaly report mislabelled the "0" discount band as "0-10%".
+
 ## Known issues
 - Python 3.14 is used locally. Streamlit Community Cloud must be set to the same version in Advanced settings; confirm it is offered.
 
@@ -274,6 +316,6 @@ Phase 1 checks run on 2026-12-05:
 - `git check-ignore .env .venv data/processed` -> all three printed
 
 ## Next tasks
-1. Owner verifies Phase 5 (manual UI check + review) and commits; still to confirm: the all-orders default for the LLM.
-2. Owner decides on the Q4 rounding prompt fix (rates to 4 dp).
-3. Phase 6: dashboard, filters and chart suite (not started).
+1. Owner reviews the Phase 5 review fixes and commits (including `benchmarks/history/v1/`); still to confirm: the all-orders default for the LLM.
+2. Owner decides on the Ollama preset limit (INSIGHT_MAX_TOKENS / timeout) and the 2 dp display of rates in `format_value`.
+3. Phase 6: dashboard, filters and chart suite (NOT STARTED).

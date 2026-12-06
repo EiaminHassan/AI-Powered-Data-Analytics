@@ -88,3 +88,16 @@ def test_answer_messages() -> None:
     messages = build_answer_messages("Top region?", "result = 1", "| a |\n| --- |\n| 1 |", 1)
     assert "Never invent" in messages[0]["content"] and "5%" in messages[0]["content"]
     assert "Top region?" in messages[1]["content"] and "| a |" in messages[1]["content"]
+
+
+def test_rounding_and_top_rows_rules(system_prompt: str) -> None:
+    """Code rules: money 2 dp, rates 4 dp; which/most questions return top rows with values."""
+    assert "Round money to 2 dp; keep rates and ratios to 4 dp (or as a percentage with 2 dp)." in system_prompt
+    assert "(sort_values + head), never only a label from idxmax/idxmin" in system_prompt
+
+
+def test_answer_bullet_and_gap_rules() -> None:
+    """Answer rules: at least 3 numeric bullets; state the % gap, 'small' only under 5%."""
+    system = build_answer_messages("Q?", "result = 1", "| a |\n| --- |\n| 1 |", 1)[0]["content"]
+    assert "Use at least 3 bullets, each containing a number from the table." in system
+    assert "When comparing the top two values, state the % gap; call a difference small only if it is under 5%." in system

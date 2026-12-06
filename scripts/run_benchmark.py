@@ -30,7 +30,9 @@ from src.llm.pipeline import PipelineResult, run_question
 
 BENCH_DIR = PROJECT_ROOT / "benchmarks"
 RESULTS_MD = BENCH_DIR / "results.md"
+BASELINE_DIR = BENCH_DIR / "history" / "v1"
 RATE_LIMIT_WAIT_S = 60
+PREVIEW_ROWS = 50  # result rows stored per question in results_<provider>.json
 
 
 def _ask(question: str, df: pd.DataFrame, schema: DatasetSchema, client: Any,
@@ -72,7 +74,7 @@ def score_item(item: dict[str, Any], out: PipelineResult) -> dict[str, Any]:
         "format": score_format(out.answer_markdown),
         "seconds": round(out.timings.get("total", 0.0), 2), "attempts": out.attempts,
         "retried": out.retried, "error": out.error, "code": out.code,
-        "result_preview": dataframe_to_markdown(out.result, max_rows=5) if out.result is not None else None,
+        "result_preview": dataframe_to_markdown(out.result, max_rows=PREVIEW_ROWS) if out.result is not None else None,
         "answer": out.answer_markdown,
     }
 
@@ -136,6 +138,35 @@ def provider_section(run: dict[str, Any]) -> list[str]:
     return lines
 
 
+def comparison_section(runs: list[dict[str, Any]], baseline_dir: Path = BASELINE_DIR) -> list[str]:
+    """Markdown "v1 -> v2" table comparing each provider's totals with the saved v1 baseline.
+
+    Args:
+        runs: Current provider runs (saved JSON).
+        baseline_dir: Folder holding the v1 results_<provider>.json files.
+
+    Returns:
+        Markdown lines (empty when no provider has a baseline).
+    """
+    lines = ["## v1 -> v2 comparison", "",
+             "v1 = Phase 5 first run (`benchmarks/history/v1/`); v2 = after the Phase 5 review fixes.", "",
+             "| Provider | Accuracy v1 -> v2 | Completeness v1 -> v2 | Format v1 -> v2 | Median s v1 -> v2 |",
+             "| --- | --- | --- | --- | --- |"]
+    rows = 0
+    for run in runs:
+        path = baseline_dir / f"results_{run['provider']}.json"
+        if not path.exists():
+            continue
+        old, new = json.loads(path.read_text(encoding="utf-8"))["totals"], run["totals"]
+        n = new["n"]
+        lines.append(f"| {run['provider']} / {run['model']} | {old['accuracy']}/{n} -> {new['accuracy']}/{n} | "
+                     f"{old['completeness']}/{2 * n} -> {new['completeness']}/{2 * n} | "
+                     f"{old['format']}/{2 * n} -> {new['format']}/{2 * n} | "
+                     f"{old['median_seconds']:.1f} -> {new['median_seconds']:.1f} |")
+        rows += 1
+    return [*lines, ""] if rows else []
+
+
 def write_report() -> Path:
     """Rebuild benchmarks/results.md from every results_<provider>.json present.
 
@@ -150,6 +181,7 @@ def write_report() -> Path:
              "the entity or measure. Format 0-2: bold first sentence and >= 2 bullets; 60-250 words, no code block.",
              "Q10 is a follow-up asked with memory of Q10a (\"Which region has the highest total profit?\").",
              "Seconds = total pipeline time; a rate-limited question is rerun once after a 60 s wait (not counted).", ""]
+    lines += comparison_section(runs)
     for run in runs:
         lines += provider_section(run)
     RESULTS_MD.write_text("\n".join(lines), encoding="utf-8")

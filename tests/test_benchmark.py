@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pandas as pd
 
 from scripts.benchmark_scoring import (
     load_questions, score_accuracy, score_completeness, score_format, states_number,
 )
+from scripts.run_benchmark import comparison_section
 
 GOOD_ANSWER = (
     "**Total revenue across all orders is $5,284,387.70.**\n"
@@ -82,3 +86,15 @@ def test_format() -> None:
     assert score_format("Revenue is 5,284,387.70.") == 0
     assert score_format(GOOD_ANSWER + "\n```python\nx = 1\n```") == 1
     assert score_format(None) == 0
+
+
+def test_comparison_section(tmp_path: Path) -> None:
+    """The v1 -> v2 table shows old and new totals for providers with a baseline only."""
+    totals = {"accuracy": 8, "completeness": 19, "format": 14, "n": 10, "median_seconds": 18.4}
+    (tmp_path / "results_ollama.json").write_text(json.dumps({"totals": totals}), encoding="utf-8")
+    new = {"provider": "ollama", "model": "m", "totals": {**totals, "accuracy": 10, "median_seconds": 15.0}}
+    other = {"provider": "groq", "model": "g", "totals": totals}
+    lines = comparison_section([new, other], tmp_path)
+    assert "| ollama / m | 8/10 -> 10/10 | 19/20 -> 19/20 | 14/20 -> 14/20 | 18.4 -> 15.0 |" in lines
+    assert not any(line.startswith("| groq") for line in lines)
+    assert comparison_section([other], tmp_path) == []

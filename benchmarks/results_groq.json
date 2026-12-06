@@ -13,13 +13,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 1,
-      "seconds": 1.59,
+      "seconds": 1.69,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df['Revenue'].sum().round(2)",
       "result_preview": "| value |\n| --- |\n| 5,284,387.70 |",
-      "answer": "**The total revenue across all orders is $5,284,387.70.**  \n- 5,284,387.70 (sum of the Revenue column)  \n- All orders in the dataset were included in this calculation  \n\n**Why it matters:** This figure shows the overall sales performance and helps gauge business growth."
+      "answer": "**The total revenue across all orders is $5,284,387.70.**  \n- Revenue sum: **5,284,387.70**  \n- Overall sales amount to **5,284,387.70** dollars  \n- Aggregate revenue recorded: **5,284,387.70**  \n\n**Why it matters:** This figure shows the full monetary contribution of all orders, essential for assessing business performance."
     },
     {
       "id": 2,
@@ -34,13 +34,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 1,
-      "seconds": 1.55,
+      "seconds": 1.58,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df.groupby('Country', observed=True)['Revenue'].sum().round(2).sort_values(ascending=False)",
-      "result_preview": "| Country | Revenue |\n| --- | --- |\n| Canada | 454,911.29 |\n| USA | 444,541.88 |\n| Mexico | 431,676.58 |\n| Egypt | 344,299.35 |\n| Jordan | 297,916.85 |\n\n(showing 5 of 18 rows)",
-      "answer": "**Canada generated the highest revenue.**  \n- Canada:\u202f454,911.29  \n- USA:\u202f444,541.88  \n- Mexico:\u202f431,676.58  \n\n**Why it matters:** It shows where the bulk of sales are coming from, guiding regional investment decisions.  \nNote: the differences are small."
+      "result_preview": "| Country | Revenue |\n| --- | --- |\n| Canada | 454,911.29 |\n| USA | 444,541.88 |\n| Mexico | 431,676.58 |\n| Egypt | 344,299.35 |\n| Jordan | 297,916.85 |\n| China | 295,780.41 |\n| Japan | 288,011.04 |\n| Italy | 279,837.36 |\n| India | 271,854.16 |\n| France | 263,944.47 |\n| UK | 250,862.62 |\n| Kuwait | 245,041.85 |\n| Spain | 242,483.27 |\n| South Korea | 238,989.94 |\n| Saudi Arabia | 238,001.02 |\n| Germany | 237,529.83 |\n| Singapore | 235,371.63 |\n| UAE | 223,334.15 |",
+      "answer": "**Canada generated the highest revenue.**  \n- Canada\u202f=\u202f454,911.29 (top value)  \n- USA\u202f=\u202f444,541.88, which is **2.33%** lower than Canada (small gap)  \n- Mexico\u202f=\u202f431,676.58  \n- Egypt\u202f=\u202f344,299.35  \n\n**Why it matters:** Canada\u2019s lead, though modest, indicates it is the primary revenue driver in the dataset."
     },
     {
       "id": 3,
@@ -53,13 +53,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 1,
-      "seconds": 1.31,
+      "seconds": 1.49,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "d = df[(df['Year']==2024) & (df['Order_Status']=='Cancelled')]\nresult = d.shape[0]",
       "result_preview": "| value |\n| --- |\n| 180 |",
-      "answer": "**There were 180 orders cancelled in 2024.**  \n- 180 cancelled orders recorded  \n- This count reflects the total cancellations for the year  \n\n**Why it matters:** It shows the volume of orders that did not convert, highlighting potential areas for process improvement."
+      "answer": "**There were 180 orders cancelled in 2024.**  \n- Total cancelled orders: **180**  \n- This figure represents **180** out of all 2024 transactions  \n- The cancelled count stands at **180**, matching the recorded value in the result table  \n\n**Why it matters:** A high cancellation count can signal issues in order fulfillment or customer satisfaction that need attention."
     },
     {
       "id": 4,
@@ -71,16 +71,16 @@
         ],
         "labels": []
       },
-      "accuracy": 0,
+      "accuracy": 1,
       "completeness": 2,
       "format": 1,
-      "seconds": 1.86,
+      "seconds": 1.4,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "d = df[df['Customer_Segment'] == 'VIP']\nresult = d['Discount'].mean().round(2)",
+      "code": "d = df[df['Customer_Segment'] == 'VIP']\nresult = d['Discount'].mean().round(4)",
       "result_preview": "| value |\n| --- |\n| 0.19 |",
-      "answer": "**The average discount for VIP customers is 0.19.**  \n- Average discount: **0.19**  \n- This figure reflects the mean rate applied across all VIP transactions  \n\n**Why it matters:** It shows the typical price concession given to high\u2011value clients, helping you assess profitability and pricing strategy."
+      "answer": "**The average discount for VIP customers is 0.19.**  \n- 0.19\u202f% average discount observed  \n- 0.19\u202f% reflects the sole calculated mean value  \n- 0.19\u202f% is the only numeric result from the query  \n\n**Why it matters:** This figure shows the typical price concession offered to high\u2011value clients."
     },
     {
       "id": 5,
@@ -94,14 +94,14 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.99,
+      "format": 2,
+      "seconds": 1.73,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "result = df['Payment_Method'].value_counts().rename_axis('Payment_Method').reset_index(name='Count').sort_values('Count',ascending=False)",
-      "result_preview": "| Payment_Method | Count |\n| --- | --- |\n| Debit Card | 1,486 |\n| PayPal | 1,470 |\n| Credit Card | 1,430 |\n| Bank Transfer | 1,426 |\n| Google Pay | 1,422 |\n\n(showing 5 of 7 rows)",
-      "answer": "**Debit Card is the most frequently used payment method.**  \n- Debit Card: 1,486 transactions  \n- PayPal: 1,470 transactions  \n- Credit Card: 1,430 transactions  \n\n**Why it matters:** Knowing that card\u2011based options dominate helps prioritize gateway support and promotional offers for the most popular methods.  \nNote: the differences are small."
+      "code": "result = df['Payment_Method'].value_counts().head().reset_index().rename(columns={'index':'Payment_Method','Payment_Method':'Count'})",
+      "result_preview": "| Count | count |\n| --- | --- |\n| Debit Card | 1,486 |\n| PayPal | 1,470 |\n| Credit Card | 1,430 |\n| Bank Transfer | 1,426 |\n| Google Pay | 1,422 |",
+      "answer": "**Debit Card is the most frequently used payment method.**  \n- 1,486 transactions used Debit Card  \n- PayPal follows with 1,470 transactions (\u2248\u202f1% gap, a small difference)  \n- Credit Card accounts for 1,430 transactions  \n- Bank Transfer accounts for 1,426 transactions  \n- Google Pay accounts for 1,422 transactions  \n\n**Why it matters:** Knowing the leading payment option helps prioritize support and marketing resources for the most common customer preference."
     },
     {
       "id": 6,
@@ -113,14 +113,14 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.59,
+      "format": 2,
+      "seconds": 1.36,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "g=df.groupby('Category',observed=True)[['Profit','Revenue']].sum()\ng['Profit_Margin_%']=(g['Profit']/g['Revenue'])*100\nresult=g.loc[['Electronics']].round(2)",
-      "result_preview": "| Category | Profit | Revenue | Profit_Margin_% |\n| --- | --- | --- | --- |\n| Electronics | 925,448.15 | 3,382,028.46 | 27.36 |",
-      "answer": "**The profit margin for Electronics is 27.36%.**  \n- Profit Margin: 27.36%  \n- Profit: 925,448.15  \n- Revenue: 3,382,028.46  \n\n**Why it matters:** It shows how much profit is generated per revenue dollar in this category."
+      "code": "d = df[df['Category'] == 'Electronics']\ng = d[['Profit','Revenue']].sum()\nmargin = g['Profit'] / g['Revenue'] * 100\nresult = pd.DataFrame({'Profit_Margin_%':[round(margin,2)]})",
+      "result_preview": "| Profit_Margin_% |\n| --- |\n| 27.36 |",
+      "answer": "**The profit margin for Electronics is 27.36\u202f%.**  \n- Profit margin = **27.36**% (rounded to two decimals)  \n- This figure is derived from the total profit and revenue for the Electronics category  \n- No other categories are shown for direct comparison, so no % gap is calculated  \n\n**Why it matters:** A 27.36\u202f% margin indicates strong profitability for Electronics, guiding resource allocation and pricing strategy."
     },
     {
       "id": 7,
@@ -136,13 +136,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 1,
-      "seconds": 1.59,
+      "seconds": 1.67,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "d = df[df['Year'] == 2023]\ng = d.groupby('Month', observed=True)['Revenue'].sum().round(2)\nresult = g.sort_values(ascending=False)",
-      "result_preview": "| Month | Revenue |\n| --- | --- |\n| 10 | 243,996.98 |\n| 9 | 226,111.87 |\n| 11 | 214,531.59 |\n| 4 | 212,100.12 |\n| 8 | 208,638.33 |\n\n(showing 5 of 12 rows)",
-      "answer": "**October\u202f2023 had the highest revenue.**  \n- Revenue:\u202f243,996.98  \n- September was the runner\u2011up with 226,111.87  \n- The next three months were November (214,531.59), April (212,100.12) and August (208,638.33)  \n\n**Why it matters:** October drove the bulk of 2023\u2019s sales, so focusing on its drivers can boost overall performance."
+      "code": "d = df[df['Year'] == 2023]\ng = d.groupby('Month', observed=True)['Revenue'].sum().round(2)\nresult = g.sort_values(ascending=False).head(1)",
+      "result_preview": "| Month | Revenue |\n| --- | --- |\n| 10 | 243,996.98 |",
+      "answer": "**October\u202f2023 had the highest revenue.**  \n- Revenue:\u202f243,996.98  \n- Month index:\u202f10  \n- Total revenue for the top month:\u202f243,996.98  \n\n**Why it matters:** This peak month drives the bulk of annual earnings and should guide resource allocation."
     },
     {
       "id": 8,
@@ -154,14 +154,14 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.84,
+      "format": 2,
+      "seconds": 1.13,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "d = df[df['Is_Realised']]\nresult = d['Revenue'].sum().round(2)",
       "result_preview": "| value |\n| --- |\n| 3,845,611.08 |",
-      "answer": "**The realised revenue is\u202f3,845,611.08.**  \n- 3,845,611.08 (total revenue from delivered and processing orders)  \n- This sum reflects only orders flagged as realised in the dataset  \n- Rounded to two decimal places for reporting consistency  \n\n**Why it matters:** It shows the actual income generated from orders that have been fulfilled or are in progress."
+      "answer": "**The realised revenue from delivered and processing orders is\u202f3,845,611.08.**  \n- **3,845,611.08**\u202fis the total summed revenue for all realised orders.  \n- This figure represents **3,845,611.08**\u202fdollars of income that has actually been earned.  \n- The same **3,845,611.08**\u202fvalue appears as the sole entry in the result table.  \n\n**Why it matters:** It shows the exact amount of revenue the business can count on from orders that are already delivered or in processing."
     },
     {
       "id": 9,
@@ -175,14 +175,14 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.75,
+      "format": 2,
+      "seconds": 1.56,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "d = df[df['Discount']>0.4]\nloss_count = (d['Profit']<0).sum()\ntotal = len(d)\nresult = (loss_count/total*100).round(2)",
+      "code": "d = df[df['Discount'] > 0.4]\nloss_count = (d['Profit'] < 0).sum()\ntotal = len(d)\nresult = (loss_count / total * 100).round(2)",
       "result_preview": "| value |\n| --- |\n| 85.48 |",
-      "answer": "**85.48% of orders with a discount above\u202f40% made a loss.**  \n- 85.48%  \n\n- This high loss rate suggests deep discounting is eroding profitability.  \n\n**Why it matters:** Such discounts may be unsustainable and require pricing strategy review."
+      "answer": "**85.48% of orders with a discount above\u202f40% incurred a loss.**  \n- The calculated loss rate is **85.48** percent.  \n- This means **85.48** out of every 100 high\u2011discount orders were unprofitable.  \n- Consequently, **85.48** percent reflects a very high risk level for deep\u2011discount sales.  \n\n**Why it matters:** Such a high loss percentage signals that discounts over 40% are likely eroding profitability and need tighter control."
     },
     {
       "id": 10,
@@ -197,26 +197,26 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 1,
-      "seconds": 1.43,
+      "seconds": 1.68,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "d = df[df['Year'] == 2024]\ng = d.groupby('Region', observed=True)['Profit'].sum()\nresult = g.round(2).sort_values(ascending=False)",
+      "code": "d = df[df['Year'] == 2024]\ng = d.groupby('Region', observed=True)['Profit'].sum().round(2)\nresult = g.sort_values(ascending=False)",
       "result_preview": "| Region | Profit |\n| --- | --- |\n| Asia | 90,236.94 |\n| Middle East | 84,675.82 |\n| Europe | 73,210.17 |\n| North America | 59,603.64 |",
-      "answer": "**Asia has the highest total profit in 2024.**  \n- Profit for Asia: 90,236.94  \n- Middle East follows with 84,675.82  \n- Europe records 73,210.17  \n\n**Why it matters:** Asia\u2019s lead indicates where growth initiatives should be focused this year.",
+      "answer": "**Asia leads with the highest profit in 2024.**  \n- Asia profit: **90,236.94**  \n- Middle East profit: **84,675.82** (about **6%** lower than Asia)  \n- Europe profit: **73,210.17**  \n- North America profit: **59,603.64**  \n\n**Why it matters:** It highlights the region that should be prioritized for revenue\u2011driving strategies this year.",
       "setup": {
         "question": "Which region has the highest total profit?",
         "accuracy": 1,
-        "seconds": 1.77,
+        "seconds": 1.25,
         "error": null
       }
     }
   ],
   "totals": {
-    "accuracy": 9,
+    "accuracy": 10,
     "completeness": 20,
-    "format": 10,
+    "format": 14,
     "n": 10,
-    "median_seconds": 1.59
+    "median_seconds": 1.57
   }
 }

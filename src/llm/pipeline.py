@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 import pandas as pd
 
 from src.data.schema import DatasetSchema
-from src.llm.formatting import dataframe_to_markdown
+from src.llm.formatting import dataframe_to_markdown, normalize_markdown
 from src.llm.llm_client import LLMError, LLMResponse
 from src.llm.prompts import build_answer_messages, build_codegen_messages, build_retry_messages
 from src.llm.sandbox import SandboxExecutionError, SandboxTimeoutError, UnsafeCodeError, execute_code
@@ -214,7 +214,8 @@ def run_question(question: str, df: pd.DataFrame, schema: DatasetSchema, client:
             start = time.perf_counter()
             messages = build_answer_messages(question, out.code, dataframe_to_markdown(out.result),
                                              len(out.result), previous_question)
-            out.answer_markdown = client.chat(messages, max_tokens=ANSWER_MAX_TOKENS).text.strip()
+            reply = client.chat(messages, max_tokens=ANSWER_MAX_TOKENS)
+            out.answer_markdown = normalize_markdown(reply.text.strip())
             _add_time(out, "answer", start)
     except LLMError as exc:
         out.error = exc.user_message

@@ -41,6 +41,11 @@ def run_with_timer(work: Callable[[], Any], placeholder: Any, label: str = "Thin
     box: dict[str, Any] = {}
 
     def target() -> None:
+        """Run `work` in the worker thread; store its value or a friendly error in `box`.
+
+        Returns:
+            None (results go into `box["value"]` or `box["error"]`).
+        """
         try:
             box["value"] = work()
         except Exception as exc:  # noqa: BLE001 - shown to the user as a friendly message

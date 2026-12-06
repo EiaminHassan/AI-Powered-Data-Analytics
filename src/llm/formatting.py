@@ -1,7 +1,8 @@
-"""Render a result DataFrame as a Markdown table with plain string building (no tabulate)."""
+"""Markdown helpers: render a result DataFrame as a table (no tabulate) and tidy LLM Markdown."""
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import numpy as np
@@ -54,3 +55,36 @@ def dataframe_to_markdown(df: pd.DataFrame, max_rows: int = DEFAULT_MAX_ROWS) ->
     if len(df) > max_rows:
         lines.append(f"\n(showing {max_rows} of {len(df):,} rows)")
     return "\n".join(lines)
+
+
+LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+•]|\d+[.)])\s+")
+FENCE_RE = re.compile(r"^\s*(```|~~~)")
+
+
+def normalize_markdown(text: str) -> str:
+    """Insert a blank line between a list item and a following non-list line.
+
+    Without it Markdown treats the next line (e.g. "**Why it matters:** ...") as a lazy continuation
+    of the last bullet. Indented continuation lines, list items and fenced code blocks are left alone.
+
+    Args:
+        text: Markdown written by the LLM.
+
+    Returns:
+        The same text with the missing blank lines added.
+    """
+    out: list[str] = []
+    in_fence = previous_is_item = False
+    for line in text.splitlines():
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+        starts_paragraph = line.strip() != "" and not line[:1].isspace() and not LIST_ITEM_RE.match(line)
+        if not in_fence and previous_is_item and starts_paragraph:
+            out.append("")
+        out.append(line)
+        if line.strip():
+            previous_is_item = not in_fence and (bool(LIST_ITEM_RE.match(line))
+                                                 or (previous_is_item and line[:1].isspace()))
+        else:
+            previous_is_item = False
+    return "\n".join(out)

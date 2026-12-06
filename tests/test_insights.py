@@ -7,7 +7,7 @@ import pytest
 
 from scripts.ask import load_inputs
 from src.llm.insights import (
-    MAX_TABLE_ROWS, build_anomaly_context, build_overview_context, build_trend_context, reference_year, run_insight,
+    BUILDERS, MAX_TABLE_ROWS, OUTLINES, build_anomaly_context, build_insight_messages, section_for_tables, build_overview_context, build_trend_context, reference_year, run_insight,
 )
 from src.llm.llm_client import LLMTimeoutError
 from tests.test_pipeline import FakeClient
@@ -86,3 +86,36 @@ def test_run_insight_unknown_kind(df: pd.DataFrame) -> None:
     """An unknown preset name raises ValueError."""
     with pytest.raises(ValueError):
         run_insight("nope", df, FakeClient([]))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("kind", sorted(BUILDERS))
+def test_outline_covers_every_table(df: pd.DataFrame, kind: str) -> None:
+    """Each preset outline covers exactly the tables its builder returns."""
+    tables = BUILDERS[kind][1](df)
+    assert len(section_for_tables(OUTLINES[kind], len(tables))) == len(tables)
+
+
+def test_anomaly_prompt_lists_sections_in_order(df: pd.DataFrame) -> None:
+    """The anomaly prompt names the 5 fixed sections in table order and forbids extra sections."""
+    tables = build_anomaly_context(df)
+    system, user = (m["content"] for m in build_insight_messages("Anomalies & outliers", tables, OUTLINES["anomaly"]))
+    titles = ["Outlier counts", "Largest orders and losses", "Discounts and losses", "Unusual months",
+              "Shipping cost vs speed"]
+    positions = [system.index(f"### {t}") for t in titles]
+    assert positions == sorted(positions)
+    assert "write every section, no extra sections" in system.lower()
+    assert "250-450 words" in system and "Use ONLY numbers that appear in the tables" in system
+    assert user.count('Table for section "Largest orders and losses"') == 2
+
+
+def test_section_for_tables_mismatch() -> None:
+    """An outline that does not match the table count raises ValueError."""
+    with pytest.raises(ValueError):
+        section_for_tables((("A", 1),), 2)
+
+
+def test_run_insight_normalizes_markdown(df: pd.DataFrame) -> None:
+    """The report is normalised: a paragraph after a bullet gets a blank line."""
+    client = FakeClient(["## Anomalies & outliers\n### Outlier counts\n- Revenue 1,177\n**What this means:** x"])
+    out = run_insight("anomaly", df, client)
+    assert "- Revenue 1,177\n\n**What this means:** x" in out.markdown

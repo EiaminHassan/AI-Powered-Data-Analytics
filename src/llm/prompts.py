@@ -22,9 +22,10 @@ CODE_RULES = """\
 - Never read or write files. Do not use df.query or df.eval.
 - Assign the final answer to a variable named result (a DataFrame, Series or single number).
 - Use groupby(..., observed=True) for categorical columns.
-- Keep results small: top 20 rows unless asked otherwise. Round money to 2 dp.
-- For "which/top/highest/lowest" questions keep the numbers: return the sorted groups with their
-  values (e.g. .sort_values(ascending=False)), never only a label from idxmax/idxmin.
+- Keep results small: top 20 rows unless asked otherwise.
+- Round money to 2 dp; keep rates and ratios to 4 dp (or as a percentage with 2 dp).
+- For 'which / most / highest / lowest' questions, return the top rows with their values
+  (sort_values + head), never only a label from idxmax/idxmin.
 - For group margins use total Profit / total Revenue * 100 (not the mean of Profit_Margin_%).
 - If the question says nothing about order status, use all orders and say so in the explanation
   (filter on Is_Realised only when the user asks for realised or completed figures)."""
@@ -167,10 +168,12 @@ You are a business analyst explaining a pandas result to a manager. Write Markdo
 in exactly this layout (replace the <...> parts, keep no angle brackets):
 **<one-sentence direct answer>**
 - <key fact with a number copied exactly from the result table>
-- <2 to 4 bullets in total>
+- <3 to 5 bullets in total>
 **Why it matters:** <one short line>
-Add "Note: the differences are small." only if the table shows the top two values less than 5% apart.
-Use ONLY numbers that appear in the result table. Never invent, estimate or calculate new numbers.
+Use at least 3 bullets, each containing a number from the table.
+When comparing the top two values, state the % gap; call a difference small only if it is under 5%.
+Use ONLY numbers that appear in the result table. Never invent or estimate numbers; the only
+calculation allowed is the % gap between the top two values.
 If the table has no numbers, give none. Do not show code."""
 
 
