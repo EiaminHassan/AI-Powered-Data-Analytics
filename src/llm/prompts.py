@@ -29,6 +29,11 @@ CODE_RULES = """\
 - If the question says nothing about order status, use all orders and say so in the explanation
   (filter on Is_Realised only when the user asks for realised or completed figures)."""
 
+FOLLOWUP_RULE = (
+    "- The user may refer to earlier questions ('that', 'the same', 'now for 2024'); reuse the earlier "
+    "question's logic and change only what the new question changes."
+)
+
 EXAMPLES: list[tuple[str, dict[str, object]]] = [
     (
         "Which region has the highest realised revenue?",
@@ -87,17 +92,19 @@ def _examples_text() -> str:
     return "\n".join(f"Q: {question}\n{json.dumps(answer)}" for question, answer in EXAMPLES)
 
 
-def build_system_prompt(schema: DatasetSchema) -> str:
+def build_system_prompt(schema: DatasetSchema, with_history: bool = False) -> str:
     """Build the code-generation system prompt.
 
     Args:
         schema: Dataset schema (see src.data.schema).
+        with_history: Add the follow-up rule (earlier turns are included in the messages).
 
     Returns:
         The system prompt text.
     """
     columns = "\n".join(_column_line(c) for c in schema.columns)
     rules = "\n".join(f"- {rule}" for rule in schema.business_rules)
+    code_rules = f"{CODE_RULES}\n{FOLLOWUP_RULE}" if with_history else CODE_RULES
     return (
         "You are a pandas data analyst for a synthetic global e-commerce sales dataset (2021-2024).\n\n"
         f"DATA: df is a pandas DataFrame of {schema.n_rows:,} orders (one row per order). Columns "
@@ -105,25 +112,28 @@ def build_system_prompt(schema: DatasetSchema) -> str:
         f"{columns}\n{IS_REALISED_LINE}\n\n"
         f"BUSINESS RULES:\n{rules}\n\n"
         f"SYNONYMS (user word -> column):\n{synonyms_as_text()}\n\n"
-        f"CODE RULES:\n{CODE_RULES}\n\n"
+        f"CODE RULES:\n{code_rules}\n\n"
         "OUTPUT: reply with ONLY a JSON object, no other text:\n"
         '{"columns_used": ["..."], "code": "...", "explanation": "one sentence"}\n\n'
         f"EXAMPLES:\n{_examples_text()}"
     )
 
 
-def build_codegen_messages(question: str, schema: DatasetSchema) -> list[dict[str, str]]:
+def build_codegen_messages(question: str, schema: DatasetSchema,
+                           history: list[dict[str, str]] | None = None) -> list[dict[str, str]]:
     """Build the messages for the code-generation call.
 
     Args:
         question: The user's question in plain English.
         schema: Dataset schema.
+        history: Earlier turns as chat messages (ConversationMemory.to_messages()), or None.
 
     Returns:
-        [system, user] chat messages.
+        [system, *history, user] chat messages.
     """
     return [
-        {"role": "system", "content": build_system_prompt(schema)},
+        {"role": "system", "content": build_system_prompt(schema, with_history=bool(history))},
+        *(history or []),
         {"role": "user", "content": f"Q: {question.strip()}"},
     ]
 
@@ -164,7 +174,8 @@ Use ONLY numbers that appear in the result table. Never invent, estimate or calc
 If the table has no numbers, give none. Do not show code."""
 
 
-def build_answer_messages(question: str, code: str, result_markdown: str, n_rows: int) -> list[dict[str, str]]:
+def build_answer_messages(question: str, code: str, result_markdown: str, n_rows: int,
+                          previous_question: str | None = None) -> list[dict[str, str]]:
     """Build the messages for the Markdown answer call.
 
     Args:
@@ -172,12 +183,14 @@ def build_answer_messages(question: str, code: str, result_markdown: str, n_rows
         code: The pandas code that produced the result.
         result_markdown: The result table as Markdown (see src.llm.formatting).
         n_rows: Number of rows in the full result.
+        previous_question: The previous question in the conversation (context for follow-ups), or None.
 
     Returns:
         [system, user] chat messages.
     """
+    context = f"Previous question (context only): {previous_question.strip()}\n" if previous_question else ""
     user = (
-        f"Question: {question.strip()}\n\n"
+        f"{context}Question: {question.strip()}\n\n"
         f"Code that was run:\n```python\n{code}\n```\n\n"
         f"Result table ({n_rows} rows):\n{result_markdown}\n\n"
         "Write the answer now."

@@ -71,6 +71,7 @@ python -m scripts.benchmark_performance  # timing + CSV vs Parquet, write docs/p
 python -m scripts.ask "question" [--provider ollama|groq]  # one live question end to end
 python -m scripts.check_column_mapping [--provider ...]  # 12 synonym phrasings, write docs/column_mapping.md
 python -m scripts.compare_models         # 5 known-answer questions per provider, write docs/model_comparison.md
+python -m scripts.run_benchmark [--provider ollama|groq|all]  # 10-question scored benchmark, write benchmarks/results.md
 ```
 
 ## Testing and verification

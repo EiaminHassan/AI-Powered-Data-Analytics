@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-06 (Phase 4 verified PASS WITH MINOR ISSUES; review fixes applied)
+Last updated: 2026-12-06 (Phase 5 completed — awaiting verification; M3 reached, pending verification)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built on 2026-12-06 (awaiting verification); M3 reached (pending verification).
 
 ## Current phase
-Phase 5: Insights, conversation memory and benchmark (NOT STARTED)
+Phase 5: Insights, conversation memory and benchmark (COMPLETED — AWAITING VERIFICATION)
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -19,7 +19,7 @@ Phase 5: Insights, conversation memory and benchmark (NOT STARTED)
 | 2 | Dataset loading, inspection and schema | Completed — verified PASS WITH MINOR ISSUES (2026-12-05) | PASS WITH MINOR ISSUES |
 | 3 | Data quality, query engine and performance (M2) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 4 | LLM client, prompt design and safe text-to-code | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
-| 5 | Insights, conversation memory and benchmark (M3) | Not started | - |
+| 5 | Insights, conversation memory and benchmark (M3) | Completed — awaiting verification (2026-12-06) | - |
 | 6 | Dashboard, filters and chart suite | Not started | - |
 | 7 | AI-driven charts and exports | Not started | - |
 | 8 | Advanced features: Compare (D5) and Data Story (D6) | Not started | - |
@@ -205,6 +205,56 @@ openai 3.65.0, python-dotenv 1.2.4, fpdf2 2.9.0, python-docx 1.2.0, pytest 9.2.0
   Secrets. DEFAULT_GROQ_MODEL is still llama-3.3-70b-versatile, a non-reasoning model that may reject reasoning_effort; set
   GROQ_MODEL=openai/gpt-oss-120b (as in the local .env) or GROQ_REASONING_EFFORT accordingly.
 
+## Phase 5: files created / changed (2026-12-06)
+- `src/llm/memory.py`: `Turn` (question, code, result_preview, answer), `ConversationMemory(max_turns=5)` (add drops oldest,
+  clear, read-only `turns` tuple, `__len__`, `last_question`, `to_messages()` with the answer cut to 400 chars),
+  `turn_from_result(PipelineResult)` (10-row preview; None on error).
+- `src/llm/prompts.py` (history only): `FOLLOWUP_RULE`; `build_system_prompt(schema, with_history=False)`;
+  `build_codegen_messages(question, schema, history=None)` -> [system, *history, user];
+  `build_answer_messages(..., previous_question=None)` adds "Previous question (context only)".
+- `src/llm/pipeline.py` (history only): `run_question(..., history: ConversationMemory | None = None)`; empty memory = no history.
+- `src/llm/insight_tables.py` (split from insights to stay under ~300 lines): `build_overview_context`, `build_trend_context`,
+  `build_anomaly_context`, `reference_year` (latest year that has a later year = 2023). Discount bands right-closed
+  (0 | 0-10% | ... | 40-50%; 0.1 falls in 0-10%). Margins = total profit / total revenue. Monthly z-scores: the 5 most extreme
+  months with an "Unusual" flag (no month has |z| > 2 on the full data; max 1.97 for 2023-10).
+- `src/llm/insights.py`: `BUILDERS`, `INSIGHT_SYSTEM`, `InsightResult`, `build_insight_messages`, `run_insight` (max_tokens 1200,
+  LLMError -> .error, tables kept; empty df -> friendly error; unknown kind -> ValueError).
+- `src/ui/__init__.py`, `src/ui/state.py` (`load_app_data`, `get_client` cached; `get_memory`, `get_chat_history`,
+  `reset_conversation`), `src/ui/tab_assistant.py` (provider caption, Reset, 3 preset buttons, chat history with
+  "Code and data" / "Tables used for this report" expanders, "Context: n/5 previous turns", st.chat_input; LLM work in a
+  threading.Thread, placeholder updated every 0.5 s "Thinking... N s", then "Answered in N s"; unexpected exceptions become a
+  friendly st.error). `app.py`: AI Assistant tab calls `render_assistant_tab()`; other tabs unchanged.
+- `benchmarks/questions.json` (10 items; values re-checked with plain pandas before writing), `scripts/benchmark_scoring.py`
+  (scoring, split out for size), `scripts/run_benchmark.py`. Generated: `benchmarks/results_ollama.json`,
+  `benchmarks/results_groq.json`, `benchmarks/results.md` (rebuilt from every results_*.json present).
+- Tests: `tests/test_memory.py` (7), `tests/test_followup.py` (3), `tests/test_insights.py` (6), `tests/test_benchmark.py` (7).
+- CLAUDE.md: benchmark command added to Commands.
+
+### Phase 5 checks run on 2026-12-06
+- `pytest -q` -> `175 passed` (152 earlier, unchanged + 23 new).
+- `python -m scripts.run_benchmark --provider ollama` (qwen2.5-coder:3b): accuracy **8/10**, completeness **19/20**,
+  format **14/20**, median **18.4 s** (Q1 71.7 s cold start). Misses: Q4 code rounded the mean discount to 0.19 (2.6% off
+  0.1852); Q5 returned only `idxmax()` (no count) and the answer invented "100% of payments".
+- `python -m scripts.run_benchmark --provider groq` (openai/gpt-oss-120b): accuracy **9/10**, completeness **20/20**,
+  format **10/20**, median **1.6 s**; rate limit hit 3 times (each rerun once after 60 s). Miss: Q4 (same 0.19 rounding).
+  Every Groq answer was 33-54 words (below the 60-word format threshold), so each lost the length point.
+- Q10 follow-up ("And in 2024 only?" after the region question) correct on both providers (Asia 90,236.94).
+- Streamlit AppTest with the real app: no exceptions; 4 tabs; buttons Reset / 3 presets; chat input present.
+  AppTest with a fake LLM client: question -> "Answered in 3.2 s", "Context: 1/5"; follow-up sent [system, user, assistant, user];
+  rate-limit error shown with st.error, memory not incremented; preset report rendered; Reset -> 0 messages, "Context: 0/5".
+- `streamlit run app.py --server.headless true` -> `/_stcore/health` ok, `/` HTTP 200, no errors in the log.
+- UNVERIFIED: a manual browser session against the live Ollama/Groq model (owner to click through).
+
+### Phase 5 notes and known issues
+- Q4 rounding: the code rule "Round money to 2 dp" makes both models round rates such as Discount to 2 dp. Candidate fix (not
+  made, outside the history-only prompt change allowed in Phase 5): "round money to 2 dp; keep rates/shares to 4 dp".
+- Groq answers are shorter than the answer prompt asks (80-200 words); format scores reflect that.
+- The 3B model can still use `idxmax()` without values and invent numbers in the answer (Q5); no automatic number check yet.
+- Preset insight reports are not added to conversation memory (only questions are).
+- In the follow-up history the assistant turns are plain text (code, preview, answer), not the JSON reply format; json_mode
+  and the retry keep the reply format correct in the runs above.
+- The UI shows the full dataset; global filters are Phase 6.
+
 ## Known issues
 - Python 3.14 is used locally. Streamlit Community Cloud must be set to the same version in Advanced settings; confirm it is offered.
 
@@ -224,5 +274,6 @@ Phase 1 checks run on 2026-12-05:
 - `git check-ignore .env .venv data/processed` -> all three printed
 
 ## Next tasks
-1. Owner commits Phase 4 (with review fixes); still to confirm: the all-orders default for the LLM.
-2. Phase 5: insights, conversation memory and benchmark (M3) (not started).
+1. Owner verifies Phase 5 (manual UI check + review) and commits; still to confirm: the all-orders default for the LLM.
+2. Owner decides on the Q4 rounding prompt fix (rates to 4 dp).
+3. Phase 6: dashboard, filters and chart suite (not started).

@@ -13,7 +13,7 @@ import json
 import logging
 import time
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import pandas as pd
 
@@ -22,6 +22,9 @@ from src.llm.formatting import dataframe_to_markdown
 from src.llm.llm_client import LLMError, LLMResponse
 from src.llm.prompts import build_answer_messages, build_codegen_messages, build_retry_messages
 from src.llm.sandbox import SandboxExecutionError, SandboxTimeoutError, UnsafeCodeError, execute_code
+
+if TYPE_CHECKING:
+    from src.llm.memory import ConversationMemory
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +149,7 @@ def _add_time(out: PipelineResult, phase: str, start: float) -> None:
 
 
 def _generate_and_run(question: str, df: pd.DataFrame, schema: DatasetSchema, client: ChatClient,
-                      out: PipelineResult) -> None:
+                      out: PipelineResult, history: list[dict[str, str]] | None = None) -> None:
     """Phases 1 and 2 with one retry; fills out.code/columns/result or out.error.
 
     Args:
@@ -155,11 +158,12 @@ def _generate_and_run(question: str, df: pd.DataFrame, schema: DatasetSchema, cl
         schema: Dataset schema for the prompt.
         client: LLM client.
         out: Result being built (mutated).
+        history: Earlier turns as chat messages, or None.
 
     Raises:
         LLMError: Propagated to run_question, which turns it into out.error.
     """
-    messages = build_codegen_messages(question, schema)
+    messages = build_codegen_messages(question, schema, history)
     for attempt in range(1, MAX_ATTEMPTS + 1):
         out.attempts = attempt
         start = time.perf_counter()
@@ -186,7 +190,8 @@ def _generate_and_run(question: str, df: pd.DataFrame, schema: DatasetSchema, cl
             out.error = f"Sorry, I could not produce working analysis code for this question after a retry. ({exc})"
 
 
-def run_question(question: str, df: pd.DataFrame, schema: DatasetSchema, client: ChatClient) -> PipelineResult:
+def run_question(question: str, df: pd.DataFrame, schema: DatasetSchema, client: ChatClient,
+                 history: ConversationMemory | None = None) -> PipelineResult:
     """Answer a plain-English question about the DataFrame.
 
     Args:
@@ -194,17 +199,21 @@ def run_question(question: str, df: pd.DataFrame, schema: DatasetSchema, client:
         df: Prepared DataFrame (see prepare_dataframe_for_llm), possibly filtered.
         schema: Dataset schema for the prompt.
         client: LLM client (LLMClient or a compatible fake).
+        history: Conversation memory for follow-up questions; None (default) or empty means no context.
 
     Returns:
         A PipelineResult; on failure .error holds a friendly message and earlier outputs are kept.
     """
     out = PipelineResult(question=question, provider=client.provider, model=client.model)
+    history_messages = history.to_messages() if history is not None and len(history) else None
+    previous_question = history.last_question if history_messages else None
     total_start = time.perf_counter()
     try:
-        _generate_and_run(question, df, schema, client, out)
+        _generate_and_run(question, df, schema, client, out, history_messages)
         if out.error is None and out.result is not None:
             start = time.perf_counter()
-            messages = build_answer_messages(question, out.code, dataframe_to_markdown(out.result), len(out.result))
+            messages = build_answer_messages(question, out.code, dataframe_to_markdown(out.result),
+                                             len(out.result), previous_question)
             out.answer_markdown = client.chat(messages, max_tokens=ANSWER_MAX_TOKENS).text.strip()
             _add_time(out, "answer", start)
     except LLMError as exc:

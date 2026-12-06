@@ -1,10 +1,12 @@
 """Streamlit entry point for the AI-Powered E-Commerce Analytics app.
 
 Sets up the page, sidebar and tabs only; all business logic lives in `src/`.
-Phase 1 scaffold: each tab shows a placeholder naming the phase that fills it.
+Tabs not built yet show a placeholder naming the phase that fills them.
 """
 
 import streamlit as st
+
+from src.ui.tab_assistant import render_assistant_tab
 
 st.set_page_config(page_title="AI-Powered E-Commerce Analytics", layout="wide")
 
@@ -26,7 +28,7 @@ with explore_tab:
     st.info("Interactive data exploration arrives in Phase 6.")
 
 with assistant_tab:
-    st.info("The AI Assistant (ask questions in plain English) arrives in Phase 5.")
+    render_assistant_tab()
 
 with advanced_tab:
     st.info("Comparative Analysis and Data Storytelling arrive in Phase 8.")

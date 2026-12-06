@@ -1,0 +1,222 @@
+{
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "items": [
+    {
+      "id": 1,
+      "question": "What is the total revenue across all orders?",
+      "expected": {
+        "value": 5284387.7,
+        "alternatives": [],
+        "labels": []
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.59,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "result = df['Revenue'].sum().round(2)",
+      "result_preview": "| value |\n| --- |\n| 5,284,387.70 |",
+      "answer": "**The total revenue across all orders is $5,284,387.70.**  \n- 5,284,387.70 (sum of the Revenue column)  \n- All orders in the dataset were included in this calculation  \n\n**Why it matters:** This figure shows the overall sales performance and helps gauge business growth."
+    },
+    {
+      "id": 2,
+      "question": "Which country generated the highest revenue?",
+      "expected": {
+        "value": 454911.29,
+        "alternatives": [],
+        "labels": [
+          "Canada"
+        ]
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.55,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "result = df.groupby('Country', observed=True)['Revenue'].sum().round(2).sort_values(ascending=False)",
+      "result_preview": "| Country | Revenue |\n| --- | --- |\n| Canada | 454,911.29 |\n| USA | 444,541.88 |\n| Mexico | 431,676.58 |\n| Egypt | 344,299.35 |\n| Jordan | 297,916.85 |\n\n(showing 5 of 18 rows)",
+      "answer": "**Canada generated the highest revenue.**  \n- Canada:\u202f454,911.29  \n- USA:\u202f444,541.88  \n- Mexico:\u202f431,676.58  \n\n**Why it matters:** It shows where the bulk of sales are coming from, guiding regional investment decisions.  \nNote: the differences are small."
+    },
+    {
+      "id": 3,
+      "question": "How many orders were cancelled in 2024?",
+      "expected": {
+        "value": 180,
+        "alternatives": [],
+        "labels": []
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.31,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "d = df[(df['Year']==2024) & (df['Order_Status']=='Cancelled')]\nresult = d.shape[0]",
+      "result_preview": "| value |\n| --- |\n| 180 |",
+      "answer": "**There were 180 orders cancelled in 2024.**  \n- 180 cancelled orders recorded  \n- This count reflects the total cancellations for the year  \n\n**Why it matters:** It shows the volume of orders that did not convert, highlighting potential areas for process improvement."
+    },
+    {
+      "id": 4,
+      "question": "What is the average discount given to VIP customers?",
+      "expected": {
+        "value": 0.1852,
+        "alternatives": [
+          18.52
+        ],
+        "labels": []
+      },
+      "accuracy": 0,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.86,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "d = df[df['Customer_Segment'] == 'VIP']\nresult = d['Discount'].mean().round(2)",
+      "result_preview": "| value |\n| --- |\n| 0.19 |",
+      "answer": "**The average discount for VIP customers is 0.19.**  \n- Average discount: **0.19**  \n- This figure reflects the mean rate applied across all VIP transactions  \n\n**Why it matters:** It shows the typical price concession given to high\u2011value clients, helping you assess profitability and pricing strategy."
+    },
+    {
+      "id": 5,
+      "question": "Which payment method is used most often?",
+      "expected": {
+        "value": 1486,
+        "alternatives": [],
+        "labels": [
+          "Debit Card"
+        ]
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.99,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "result = df['Payment_Method'].value_counts().rename_axis('Payment_Method').reset_index(name='Count').sort_values('Count',ascending=False)",
+      "result_preview": "| Payment_Method | Count |\n| --- | --- |\n| Debit Card | 1,486 |\n| PayPal | 1,470 |\n| Credit Card | 1,430 |\n| Bank Transfer | 1,426 |\n| Google Pay | 1,422 |\n\n(showing 5 of 7 rows)",
+      "answer": "**Debit Card is the most frequently used payment method.**  \n- Debit Card: 1,486 transactions  \n- PayPal: 1,470 transactions  \n- Credit Card: 1,430 transactions  \n\n**Why it matters:** Knowing that card\u2011based options dominate helps prioritize gateway support and promotional offers for the most popular methods.  \nNote: the differences are small."
+    },
+    {
+      "id": 6,
+      "question": "What is the profit margin of the Electronics category?",
+      "expected": {
+        "value": 27.36,
+        "alternatives": [],
+        "labels": []
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.59,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "g=df.groupby('Category',observed=True)[['Profit','Revenue']].sum()\ng['Profit_Margin_%']=(g['Profit']/g['Revenue'])*100\nresult=g.loc[['Electronics']].round(2)",
+      "result_preview": "| Category | Profit | Revenue | Profit_Margin_% |\n| --- | --- | --- | --- |\n| Electronics | 925,448.15 | 3,382,028.46 | 27.36 |",
+      "answer": "**The profit margin for Electronics is 27.36%.**  \n- Profit Margin: 27.36%  \n- Profit: 925,448.15  \n- Revenue: 3,382,028.46  \n\n**Why it matters:** It shows how much profit is generated per revenue dollar in this category."
+    },
+    {
+      "id": 7,
+      "question": "Which month of 2023 had the highest revenue?",
+      "expected": {
+        "value": 243996.98,
+        "alternatives": [],
+        "labels": [
+          "10",
+          "October"
+        ]
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.59,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "d = df[df['Year'] == 2023]\ng = d.groupby('Month', observed=True)['Revenue'].sum().round(2)\nresult = g.sort_values(ascending=False)",
+      "result_preview": "| Month | Revenue |\n| --- | --- |\n| 10 | 243,996.98 |\n| 9 | 226,111.87 |\n| 11 | 214,531.59 |\n| 4 | 212,100.12 |\n| 8 | 208,638.33 |\n\n(showing 5 of 12 rows)",
+      "answer": "**October\u202f2023 had the highest revenue.**  \n- Revenue:\u202f243,996.98  \n- September was the runner\u2011up with 226,111.87  \n- The next three months were November (214,531.59), April (212,100.12) and August (208,638.33)  \n\n**Why it matters:** October drove the bulk of 2023\u2019s sales, so focusing on its drivers can boost overall performance."
+    },
+    {
+      "id": 8,
+      "question": "What is the realised revenue, counting only delivered and processing orders?",
+      "expected": {
+        "value": 3845611.08,
+        "alternatives": [],
+        "labels": []
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.84,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "d = df[df['Is_Realised']]\nresult = d['Revenue'].sum().round(2)",
+      "result_preview": "| value |\n| --- |\n| 3,845,611.08 |",
+      "answer": "**The realised revenue is\u202f3,845,611.08.**  \n- 3,845,611.08 (total revenue from delivered and processing orders)  \n- This sum reflects only orders flagged as realised in the dataset  \n- Rounded to two decimal places for reporting consistency  \n\n**Why it matters:** It shows the actual income generated from orders that have been fulfilled or are in progress."
+    },
+    {
+      "id": 9,
+      "question": "What percentage of orders with a discount above 40% made a loss?",
+      "expected": {
+        "value": 85.48,
+        "alternatives": [
+          0.8548
+        ],
+        "labels": []
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.75,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "d = df[df['Discount']>0.4]\nloss_count = (d['Profit']<0).sum()\ntotal = len(d)\nresult = (loss_count/total*100).round(2)",
+      "result_preview": "| value |\n| --- |\n| 85.48 |",
+      "answer": "**85.48% of orders with a discount above\u202f40% made a loss.**  \n- 85.48%  \n\n- This high loss rate suggests deep discounting is eroding profitability.  \n\n**Why it matters:** Such discounts may be unsustainable and require pricing strategy review."
+    },
+    {
+      "id": 10,
+      "question": "And in 2024 only?",
+      "expected": {
+        "value": 90236.94,
+        "alternatives": [],
+        "labels": [
+          "Asia"
+        ]
+      },
+      "accuracy": 1,
+      "completeness": 2,
+      "format": 1,
+      "seconds": 1.43,
+      "attempts": 1,
+      "retried": false,
+      "error": null,
+      "code": "d = df[df['Year'] == 2024]\ng = d.groupby('Region', observed=True)['Profit'].sum()\nresult = g.round(2).sort_values(ascending=False)",
+      "result_preview": "| Region | Profit |\n| --- | --- |\n| Asia | 90,236.94 |\n| Middle East | 84,675.82 |\n| Europe | 73,210.17 |\n| North America | 59,603.64 |",
+      "answer": "**Asia has the highest total profit in 2024.**  \n- Profit for Asia: 90,236.94  \n- Middle East follows with 84,675.82  \n- Europe records 73,210.17  \n\n**Why it matters:** Asia\u2019s lead indicates where growth initiatives should be focused this year.",
+      "setup": {
+        "question": "Which region has the highest total profit?",
+        "accuracy": 1,
+        "seconds": 1.77,
+        "error": null
+      }
+    }
+  ],
+  "totals": {
+    "accuracy": 9,
+    "completeness": 20,
+    "format": 10,
+    "n": 10,
+    "median_seconds": 1.59
+  }
+}

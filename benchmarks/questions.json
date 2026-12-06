@@ -1,0 +1,84 @@
+[
+  {
+    "id": 1,
+    "question": "What is the total revenue across all orders?",
+    "check": "number",
+    "expected": {"value": 5284387.70, "alternatives": [], "labels": []},
+    "answer_terms": ["revenue"],
+    "notes": "Sum of Revenue over all 10,000 orders (all statuses)."
+  },
+  {
+    "id": 2,
+    "question": "Which country generated the highest revenue?",
+    "check": "label",
+    "expected": {"value": 454911.29, "alternatives": [], "labels": ["Canada"]},
+    "answer_terms": ["Canada"],
+    "notes": "Revenue summed per Country, all orders."
+  },
+  {
+    "id": 3,
+    "question": "How many orders were cancelled in 2024?",
+    "check": "number",
+    "expected": {"value": 180, "alternatives": [], "labels": []},
+    "answer_terms": ["cancel"],
+    "notes": "Order_Status == Cancelled and Year == 2024."
+  },
+  {
+    "id": 4,
+    "question": "What is the average discount given to VIP customers?",
+    "check": "number",
+    "expected": {"value": 0.1852, "alternatives": [18.52], "labels": []},
+    "answer_terms": ["discount"],
+    "notes": "Mean Discount for Customer_Segment == VIP (0.18515625); 18.52 (%) is also accepted."
+  },
+  {
+    "id": 5,
+    "question": "Which payment method is used most often?",
+    "check": "label",
+    "expected": {"value": 1486, "alternatives": [], "labels": ["Debit Card"]},
+    "answer_terms": ["Debit Card"],
+    "notes": "Order count per Payment_Method."
+  },
+  {
+    "id": 6,
+    "question": "What is the profit margin of the Electronics category?",
+    "check": "number",
+    "expected": {"value": 27.36, "alternatives": [], "labels": []},
+    "answer_terms": ["margin"],
+    "notes": "Total Profit / total Revenue x 100 for Electronics. The mean of row margins (23.34) counts as wrong but is noted."
+  },
+  {
+    "id": 7,
+    "question": "Which month of 2023 had the highest revenue?",
+    "check": "label",
+    "expected": {"value": 243996.98, "alternatives": [], "labels": ["10", "October"]},
+    "answer_terms": ["October", "month 10"],
+    "notes": "Revenue per Month for Year == 2023; Month 10 = October."
+  },
+  {
+    "id": 8,
+    "question": "What is the realised revenue, counting only delivered and processing orders?",
+    "check": "number",
+    "expected": {"value": 3845611.08, "alternatives": [], "labels": []},
+    "answer_terms": ["realised", "realized", "revenue"],
+    "notes": "Sum of Revenue where Order_Status is Delivered or Processing (Is_Realised)."
+  },
+  {
+    "id": 9,
+    "question": "What percentage of orders with a discount above 40% made a loss?",
+    "check": "number",
+    "expected": {"value": 85.48, "alternatives": [0.8548], "labels": []},
+    "answer_terms": ["loss"],
+    "notes": "Orders with Discount > 0.4 (all at 0.5; 868 orders) where Profit < 0: 742 / 868. 0.8548 (share) is also accepted."
+  },
+  {
+    "id": 10,
+    "setup_question": "Which region has the highest total profit?",
+    "setup_expected": {"value": 384522.85, "alternatives": [], "labels": ["Middle East"]},
+    "question": "And in 2024 only?",
+    "check": "label",
+    "expected": {"value": 90236.94, "alternatives": [], "labels": ["Asia"]},
+    "answer_terms": ["Asia"],
+    "notes": "Follow-up with memory: 10a is asked first and added to a fresh ConversationMemory; only 10b is scored."
+  }
+]
