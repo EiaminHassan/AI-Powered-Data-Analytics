@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import DATASET_PATH
+from src.config import CSV_CHUNK_SIZE, DATASET_PATH, LARGE_DATASET_ROWS
 
 logger = logging.getLogger(__name__)
 
@@ -105,11 +105,57 @@ def _validate_columns(actual: list[str]) -> None:
     )
 
 
-def load_dataset(path: Path = DATASET_PATH) -> pd.DataFrame:
+def count_data_rows(path: Path, block_size: int = 1 << 20) -> int:
+    """Count data rows (lines minus the header) by scanning raw bytes, without parsing.
+
+    Args:
+        path: CSV file.
+        block_size: Bytes read per block.
+
+    Returns:
+        Number of data rows; a last line without a trailing newline is counted.
+    """
+    newlines, last = 0, b"\n"
+    with open(path, "rb") as handle:
+        while block := handle.read(block_size):
+            newlines += block.count(b"\n")
+            last = block[-1:]
+    lines = newlines + (0 if last == b"\n" else 1)
+    return max(lines - 1, 0)
+
+
+def _read_csv(path: Path, chunked: bool, chunk_size: int = CSV_CHUNK_SIZE) -> pd.DataFrame:
+    """Read the CSV with READ_DTYPES and parsed dates, whole or in chunks.
+
+    Args:
+        path: CSV file (header already validated).
+        chunked: If True, read chunk_size rows at a time and concatenate.
+        chunk_size: Rows per chunk when chunked.
+
+    Returns:
+        DataFrame with text columns still as str (categories are applied by the caller).
+    """
+    options = {"dtype": READ_DTYPES, "parse_dates": list(DATE_COLUMNS), "date_format": "%Y-%m-%d"}
+    if not chunked:
+        return pd.read_csv(path, **options)
+    chunks = pd.read_csv(path, chunksize=chunk_size, **options)
+    return pd.concat(chunks, ignore_index=True)
+
+
+def load_dataset(
+    path: Path = DATASET_PATH,
+    large_threshold: int = LARGE_DATASET_ROWS,
+    chunk_size: int = CSV_CHUNK_SIZE,
+) -> pd.DataFrame:
     """Read the sales CSV with explicit dtypes, a parsed date and category columns.
+
+    Files with more than large_threshold data rows are read in chunks of
+    config.CSV_CHUNK_SIZE rows (A4.2) and concatenated; the result is identical.
 
     Args:
         path: Location of the CSV file. Defaults to config.DATASET_PATH.
+        large_threshold: Row count above which chunked reading is used.
+        chunk_size: Rows per chunk on the chunked path.
 
     Returns:
         The DataFrame with 26 columns in file order; values are not altered.
@@ -126,10 +172,14 @@ def load_dataset(path: Path = DATASET_PATH) -> pd.DataFrame:
     header = pd.read_csv(path, nrows=0).columns.tolist()
     _validate_columns(header)
 
-    df = pd.read_csv(path, dtype=READ_DTYPES, parse_dates=list(DATE_COLUMNS), date_format="%Y-%m-%d")
+    chunked = count_data_rows(path) > large_threshold
+    df = _read_csv(path, chunked, chunk_size)
     for name in CATEGORICAL_COLUMNS:
         df[name] = df[name].astype("category")
 
     elapsed_ms = (time.perf_counter() - start) * 1000
-    logger.info("Loaded %s: %d rows x %d columns in %.1f ms", path.name, len(df), df.shape[1], elapsed_ms)
+    logger.info(
+        "Loaded %s: %d rows x %d columns in %.1f ms (%s read)",
+        path.name, len(df), df.shape[1], elapsed_ms, "chunked" if chunked else "single",
+    )
     return df

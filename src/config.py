@@ -22,6 +22,17 @@ DOCS_DIR: Path = PROJECT_ROOT / "docs"
 # Approved revenue policy: "realised" KPIs count only these order statuses.
 REALISED_STATUSES: tuple[str, ...] = ("Delivered", "Processing")
 
+# Data quality and cleaning thresholds.
+FORMULA_TOLERANCE: float = 0.02  # absolute tolerance when re-checking Revenue / Profit / margin
+IQR_MULTIPLIER: float = 1.5  # Tukey fence: outside [Q1 - k*IQR, Q3 + k*IQR] is an outlier
+
+# Large-file loading (A4.2): above this many data rows the CSV is read in chunks.
+LARGE_DATASET_ROWS: int = 1_000_000
+CSV_CHUNK_SIZE: int = 200_000
+
+# Performance target for one filtered aggregation on the full dataset (A4).
+QUERY_TARGET_MS: float = 500.0
+
 # Real environment variables take precedence over values in .env.
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 

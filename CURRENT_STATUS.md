@@ -1,23 +1,23 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-05 (Phase 2 verified PASS WITH MINOR ISSUES; review fixes applied)
+Last updated: 2026-12-06 (Phase 3 completed — awaiting verification)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached.
 
 ## Current phase
-Phase 3: Data quality, query engine and performance (NOT STARTED).
+Phase 4: LLM client, prompt design and safe text-to-code (NOT STARTED)
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
 |---|---|---|---|
 | 1 | Project setup and documentation | Completed — verified PASS WITH MINOR ISSUES (2026-12-05) | PASS WITH MINOR ISSUES |
 | 2 | Dataset loading, inspection and schema | Completed — verified PASS WITH MINOR ISSUES (2026-12-05) | PASS WITH MINOR ISSUES |
-| 3 | Data quality, query engine and performance (M2) | Not started | - |
+| 3 | Data quality, query engine and performance (M2) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 4 | LLM client, prompt design and safe text-to-code | Not started | - |
 | 5 | Insights, conversation memory and benchmark (M3) | Not started | - |
 | 6 | Dashboard, filters and chart suite | Not started | - |
@@ -95,6 +95,47 @@ openai 3.65.0, python-dotenv 1.2.4, fpdf2 2.9.0, python-docx 1.2.0, pytest 9.2.0
   script made of small functions.
 - Resolved 2026-12-05: `data/raw/` removed from `.gitignore` so the CSV will be committed (not yet committed; owner does Git).
 
+## Phase 3: files created / changed (2026-12-06)
+- `src/config.py` (constants only): `FORMULA_TOLERANCE = 0.02`, `IQR_MULTIPLIER = 1.5`, `LARGE_DATASET_ROWS = 1_000_000`,
+  `CSV_CHUNK_SIZE = 200_000`, `QUERY_TARGET_MS = 500.0`.
+- `src/data/cleaning.py`: `CleaningStep`, `CleaningReport.to_dict()`, `clean_dataset(df)` (works on a copy) with 5 steps:
+  standardise_text, validate_dates (re-derives Year/Month/Quarter/Season from Order_Date on mismatch),
+  validate_formulas (adds `Formula_OK`, never overwrites), flag_outliers (adds `Is_Outlier`: Revenue or Profit IQR outlier),
+  add_policy_flag (adds `Is_Realised`). Shared helpers `iqr_bounds`, `iqr_outlier_mask`.
+- `src/data/quality.py`: `QualityReport`, `profile_dataset`, `quality_summary`, `report_to_dict`; IQR outliers on 9 measures.
+- `src/data/query_engine.py`: `aggregate` (mode a), `filtered_aggregate` (mode b), `apply_filters`; metrics count/sum/mean/min/max;
+  ValueError on unknown columns/metrics, empty group_by, sum/mean on non-numeric; empty result keeps the columns;
+  INFO log `query=<mode> rows_in=.. rows_out=.. elapsed_ms=..` and `attrs["elapsed_ms"]`.
+- `src/data/loader.py`: `count_data_rows` (byte scan) and `load_dataset(path, large_threshold, chunk_size)`; above the threshold
+  the CSV is read with `chunksize` and concatenated (same dtypes). Default behaviour unchanged; log line now says single/chunked read.
+- `scripts/run_sample_queries.py` (defines `SAMPLE_QUERIES` Q1-Q5, writes `docs/sample_queries.md`, no run date).
+- `scripts/benchmark_performance.py` (writes `docs/performance.md`; Parquet to `data/processed/ecommerce_sales.parquet`).
+- `tests/test_cleaning.py` (9), `tests/test_quality.py` (6), `tests/test_query_engine.py` (14).
+- Generated: `docs/sample_queries.md`, `docs/performance.md`. CLAUDE.md: two script commands added.
+
+### Phase 3 checks run on 2026-12-06
+- `pytest -q` -> `55 passed in 3.55s` (26 earlier + 29 new).
+- `python -m scripts.run_sample_queries` -> all 5 queries ran; elapsed 4.72 / 5.61 / 5.48 / 5.02 / 5.44 ms;
+  Q1-Q5 values match the hand-checked numbers (also asserted in tests).
+- `python -m scripts.benchmark_performance` (final run) -> Q3 cold 6.22 ms; warm min 4.45, **median 5.01**, p95 6.43, max 8.81 ms
+  -> PASS against the 500 ms target. CSV 1.86 MB / 33.39 ms load; Parquet 0.52 MB / 9.40 ms load; both 1.12 MB in memory.
+  Memory with category dtypes 1.12 MB vs str 2.83 MB vs object 7.53 MB.
+- `git check-ignore data/processed/*.parquet` -> `data/processed/ecommerce_sales.parquet` (ignored).
+- Cleaning on the real file: text 0, dates 0, formula failures 0 rows; Is_Outlier 1,536 rows (Revenue 1,177, Profit 1,351);
+  Is_Realised 7,235. Quality: 0 missing, 0 duplicates; outliers Unit_Price 1,327, Quantity 223, Discount 0, Revenue 1,177,
+  Cost 1,213, Profit 1,351, Profit_Margin_% 395, Shipping_Cost 0, Shipping_Days 0 (6 columns, 5,686 flags).
+
+### Phase 3 notes and known issues
+- Timings vary between runs (a few ms); docs/performance.md and docs/sample_queries.md change on every rerun for that reason only.
+- PASS/FAIL is judged on warm p95 (stricter than median).
+- `load_dataset` gained a `chunk_size` argument (not in the brief) so the test can force several chunks on the 10k-row file.
+- `count_data_rows` counts physical lines; a quoted field containing a newline would be over-counted (only affects the threshold choice).
+- The data-quality card UI is Phase 6 (not built).
+
+### Phase 6 notes
+- Quality card: profile the raw (pre-cleaning) frame so it shows 26 columns; show the cleaning steps separately;
+  compute total missing % from raw null counts, not rounded per-column values.
+
 ## Known issues
 - Python 3.14 is used locally. Streamlit Community Cloud must be set to the same version in Advanced settings; confirm it is offered.
 
@@ -114,5 +155,5 @@ Phase 1 checks run on 2026-12-05:
 - `git check-ignore .env .venv data/processed` -> all three printed
 
 ## Next tasks
-1. Owner reviews the Phase 2 fixes and commits Phase 2.
-2. Phase 3: data quality, query engine and performance (not started).
+1. Owner verifies Phase 3 (M2 reached, pending verification) and commits it.
+2. Phase 4: LLM client, prompt design and safe text-to-code (not started).

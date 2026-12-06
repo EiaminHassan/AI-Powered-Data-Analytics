@@ -66,6 +66,8 @@ streamlit run app.py
 pytest -q
 python -m scripts.build_schema      # regenerate data/schema.json
 python -m scripts.inspect_dataset   # regenerate docs/data_facts.md
+python -m scripts.run_sample_queries     # run the 5 M2 queries, write docs/sample_queries.md
+python -m scripts.benchmark_performance  # timing + CSV vs Parquet, write docs/performance.md
 ```
 
 ## Testing and verification
