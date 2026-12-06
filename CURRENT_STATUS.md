@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-06 (Phase 3 completed — awaiting verification)
+Last updated: 2026-12-06 (Phase 4 verified PASS WITH MINOR ISSUES; review fixes applied)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day.
 
 ## Current phase
-Phase 4: LLM client, prompt design and safe text-to-code (NOT STARTED)
+Phase 5: Insights, conversation memory and benchmark (NOT STARTED)
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -18,7 +18,7 @@ Phase 4: LLM client, prompt design and safe text-to-code (NOT STARTED)
 | 1 | Project setup and documentation | Completed — verified PASS WITH MINOR ISSUES (2026-12-05) | PASS WITH MINOR ISSUES |
 | 2 | Dataset loading, inspection and schema | Completed — verified PASS WITH MINOR ISSUES (2026-12-05) | PASS WITH MINOR ISSUES |
 | 3 | Data quality, query engine and performance (M2) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
-| 4 | LLM client, prompt design and safe text-to-code | Not started | - |
+| 4 | LLM client, prompt design and safe text-to-code | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 5 | Insights, conversation memory and benchmark (M3) | Not started | - |
 | 6 | Dashboard, filters and chart suite | Not started | - |
 | 7 | AI-driven charts and exports | Not started | - |
@@ -29,6 +29,7 @@ Phase 4: LLM client, prompt design and safe text-to-code (NOT STARTED)
 ## Decisions and rationale
 - Streamlit + pandas + Plotly: least code, free deployment from GitHub, enough speed for 10,000 rows.
 - LLM via OpenAI-compatible API: Ollama `qwen2.5-coder:3b` for local development (WSL 5.8 GiB RAM, 5.3 free idle), Groq free tier for the deployed app. Phase 4 measures speed and accuracy; switch dev to Groq if answers exceed ~60 s or accuracy is clearly worse.
+- Model decision (2026-12-06, after Phase 4 review): Dev: Ollama qwen2.5-coder:3b (5/5, 11.4 s median). Deployed: Groq openai/gpt-oss-120b with reasoning_effort=low.
 - Task D: D5 Comparative Analysis + D6 Data Storytelling (reuse existing engine and charts; strongest for insight marks). Fallback: D3.
 - Benchmark uses 10 questions (satisfies both the "5" in B5 and the "10" in M3 and the report).
 - Country map uses our own 18-entry country -> ISO-3 dictionary.
@@ -136,6 +137,74 @@ openai 3.65.0, python-dotenv 1.2.4, fpdf2 2.9.0, python-docx 1.2.0, pytest 9.2.0
 - Quality card: profile the raw (pre-cleaning) frame so it shows 26 columns; show the cleaning steps separately;
   compute total missing % from raw null counts, not rounded per-column values.
 
+## Phase 4: files created / changed (2026-12-06)
+- `src/config.py`: `DEFAULT_CONTEXT_TOKENS = 8192`, `CONTEXT_WARNING_RATIO = 0.85`, `GROQ_BASE_URL`, `DEFAULT_GROQ_MODEL`,
+  `get_context_tokens()` (LLM_CONTEXT_TOKENS), `get_groq_settings()` (None without GROQ_API_KEY). `get_llm_settings()` unchanged.
+- `src/llm/__init__.py`, `llm_client.py` (LLMError family with user_message, LLMResponse, LLMClient.chat; one INFO line per call;
+  WARNING above 85% of the context), `synonyms.py` (58 terms at review; 60 after the review fixes, `synonyms_as_text()`), `prompts.py` (codegen system prompt
+  6,428 chars at review / ~1,785 tokens measured by Ollama; 6,530 chars after the review-fix synonyms; retry and answer messages), `sandbox.py` (AST check, SAFE_BUILTINS, threaded
+  timeout, result normalisation), `formatting.py` (Markdown tables), `pipeline.py` (PipelineResult, run_question, one retry,
+  prepare_dataframe_for_llm).
+- `scripts/ask.py` (also shared helpers `make_client`, `load_inputs`), `scripts/check_column_mapping.py`, `scripts/compare_models.py`.
+- `tests/test_llm_client.py` (13), `tests/test_sandbox.py` (60), `tests/test_prompts.py` (9), `tests/test_pipeline.py` (10).
+- Generated: `docs/column_mapping.md`, `docs/model_comparison.md`. `.env.example` (LLM_CONTEXT_TOKENS, GROQ_API_KEY=, GROQ_MODEL=),
+  README ("LLM configuration", "Sandbox security"), CLAUDE.md (3 commands).
+- Beyond the brief (hardening/robustness): sandbox also rejects `class` definitions and syntax errors (as UnsafeCodeError, so
+  they get the retry); MultiIndex result columns are flattened ("Revenue_sum"); compare_models waits 60 s and reruns a question
+  once after a rate-limit error.
+
+### Phase 4 checks run on 2026-12-06
+- `pytest -q` -> `147 passed in 8.78s` (55 earlier + 92 new; parametrised cases counted individually).
+- `python -m scripts.ask "Which region has the highest total profit?"` (Ollama qwen2.5-coder:3b) -> code
+  `df.groupby('Region', observed=True)['Profit'].sum().round(2).sort_values(ascending=False)`; Middle East 384,522.85 first;
+  no retry; codegen 20.6 s, execute 0.01 s, answer 34.9 s, total 55.5 s.
+- `python -m scripts.check_column_mapping` (Ollama) -> **11 / 12**. Miss: #4 "How profitable is each product type?" returned
+  Profit, Product_Name, Sub_Category (no Profit_Margin_% or Revenue).
+- `python -m scripts.compare_models` (final run):
+
+| Provider | Model | Correct | Median seconds |
+| --- | --- | --- | --- |
+| ollama | qwen2.5-coder:3b | 5 / 5 | 11.4 |
+| groq | openai/gpt-oss-120b | 4 / 5 | 2.2 |
+
+- No prompt-size WARNING was logged (largest prompt 1,785 tokens vs 85% of 8,192).
+
+### Phase 4 notes and known issues
+- Prompt tuning after the first live run: qwen 3B answered "which region" with `idxmax()` (label only) and the answer call then
+  invented numbers ("$1,234,567.89"). Fixed by a code rule + worked example returning sorted groups with values, and a strict
+  answer layout ("numbers copied exactly from the table; if none, give none"). There is still no automatic check that answer
+  numbers appear in the table: the 3B model can still invent numbers when a result has none (candidate for Phase 5 insights).
+- Groq `openai/gpt-oss-120b` is a reasoning model: hidden reasoning tokens count against the fixed max_tokens=700, so the answer
+  phase is sometimes truncated (LLMTruncatedError; Groq Q4 failed this way although its code/result were correct).
+  Resolved in the review fixes: reasoning_effort=low and a 2,000 max-token floor (see below).
+- Groq free tier hit its tokens-per-minute limit after ~3 questions (each question ~2 calls, ~2k prompt tokens); the app will
+  need friendly handling (already: LLMRateLimitError message).
+- Ollama speed varies a lot (first codegen call 86 s cold, later 9-21 s per question). Below the ~60 s switch threshold once warm.
+- Business rule "default revenue policy = realised" vs code rule "no status mentioned -> all orders": the prompt follows the
+  Phase 4 brief (all orders, say so; filter Is_Realised only when asked). Owner to confirm this is the intended default for the LLM.
+- The sandbox timeout cannot kill a runaway thread (documented); test_slow_code_times_out leaves a finite loop running ~5 s.
+
+### Phase 4 review fixes (2026-12-06, after the PASS WITH MINOR ISSUES verdict)
+- `src/config.py`: LLMSettings gained optional `reasoning_effort` and `min_max_tokens` (read from LLM_REASONING_EFFORT and
+  LLM_MIN_MAX_TOKENS, both unset by default); `get_groq_settings()` sets reasoning_effort "low" (GROQ_REASONING_EFFORT overrides)
+  and min_max_tokens 2000.
+- `src/llm/llm_client.py`: sends `extra_body={"reasoning_effort": ...}` only when set; max_tokens = max(requested, floor) only when
+  a floor is set. Ollama requests are unchanged (tested).
+- `src/llm/synonyms.py`: "profitable", "profitability", "how profitable" -> Profit_Margin_% computed as total Profit / total
+  Revenue * 100 per group. len(SYNONYMS) = 60; prompt 6,530 chars.
+- `scripts/ask.py`: exit status 1 when result.error is set, 0 on success (checked: closed-port run exits 1).
+- Tests: 4 new in `tests/test_llm_client.py` (+ Groq defaults in test_groq_settings), 1 new in `tests/test_prompts.py`.
+- README "LLM configuration" and `.env.example` document LLM_REASONING_EFFORT, LLM_MIN_MAX_TOKENS, GROQ_REASONING_EFFORT.
+- Checks run: `pytest -q` -> `152 passed in 8.70s`.
+  `python -m scripts.check_column_mapping` (Ollama) -> **10 / 12**. Misses: #4 "How profitable is each product type?" still
+  returned Profit, Product_Name, Sub_Category (the new synonym did not change the 3B model's choice); #12 "payment types ... in
+  Asia" returned Country instead of Region (passed in the two earlier runs, so run-to-run variance).
+  `python -m scripts.compare_models` -> ollama qwen2.5-coder:3b **5 / 5, median 16.5 s**; groq openai/gpt-oss-120b **5 / 5,
+  median 1.5 s** (Q4 now answered in full: 75.07; Q5 hit the rate limit once and passed on the rerun after 60 s).
+- Note: for the deployed app (which uses get_llm_settings) set LLM_REASONING_EFFORT=low and LLM_MIN_MAX_TOKENS=2000 in Streamlit
+  Secrets. DEFAULT_GROQ_MODEL is still llama-3.3-70b-versatile, a non-reasoning model that may reject reasoning_effort; set
+  GROQ_MODEL=openai/gpt-oss-120b (as in the local .env) or GROQ_REASONING_EFFORT accordingly.
+
 ## Known issues
 - Python 3.14 is used locally. Streamlit Community Cloud must be set to the same version in Advanced settings; confirm it is offered.
 
@@ -155,5 +224,5 @@ Phase 1 checks run on 2026-12-05:
 - `git check-ignore .env .venv data/processed` -> all three printed
 
 ## Next tasks
-1. Owner verifies Phase 3 (M2 reached, pending verification) and commits it.
-2. Phase 4: LLM client, prompt design and safe text-to-code (not started).
+1. Owner commits Phase 4 (with review fixes); still to confirm: the all-orders default for the LLM.
+2. Phase 5: insights, conversation memory and benchmark (M3) (not started).

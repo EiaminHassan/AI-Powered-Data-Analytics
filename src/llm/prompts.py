@@ -1,0 +1,185 @@
+"""Prompt builders for the three LLM calls: code generation, one retry, and the Markdown answer.
+
+The code-generation system prompt is schema-aware: it lists every column with its dtype,
+description and samples (or min-max), the business rules, the synonym map, strict code
+rules that match the sandbox, the JSON output format and two worked examples.
+"""
+
+from __future__ import annotations
+
+import json
+
+from src.data.schema import ColumnInfo, DatasetSchema
+from src.llm.synonyms import synonyms_as_text
+
+MAX_SAMPLES_IN_PROMPT = 5
+IS_REALISED_LINE = (
+    "Is_Realised | bool | True when Order_Status is Delivered or Processing (realised orders) | True, False"
+)
+
+CODE_RULES = """\
+- Use only df, pd and np; they are already available. NO import statements.
+- Never read or write files. Do not use df.query or df.eval.
+- Assign the final answer to a variable named result (a DataFrame, Series or single number).
+- Use groupby(..., observed=True) for categorical columns.
+- Keep results small: top 20 rows unless asked otherwise. Round money to 2 dp.
+- For "which/top/highest/lowest" questions keep the numbers: return the sorted groups with their
+  values (e.g. .sort_values(ascending=False)), never only a label from idxmax/idxmin.
+- For group margins use total Profit / total Revenue * 100 (not the mean of Profit_Margin_%).
+- If the question says nothing about order status, use all orders and say so in the explanation
+  (filter on Is_Realised only when the user asks for realised or completed figures)."""
+
+EXAMPLES: list[tuple[str, dict[str, object]]] = [
+    (
+        "Which region has the highest realised revenue?",
+        {
+            "columns_used": ["Revenue", "Region", "Is_Realised"],
+            "code": (
+                "d = df[df['Is_Realised']]\n"
+                "result = d.groupby('Region', observed=True)['Revenue'].sum()"
+                ".round(2).sort_values(ascending=False)"
+            ),
+            "explanation": "Realised (Delivered + Processing) Revenue per Region, highest first.",
+        },
+    ),
+    (
+        "Profit margin by category in 2023",
+        {
+            "columns_used": ["Profit", "Revenue", "Category", "Year"],
+            "code": (
+                "d = df[df['Year'] == 2023]\n"
+                "g = d.groupby('Category', observed=True)[['Profit', 'Revenue']].sum()\n"
+                "g['Profit_Margin_%'] = g['Profit'] / g['Revenue'] * 100\n"
+                "result = g.round(2).sort_values('Profit_Margin_%', ascending=False)"
+            ),
+            "explanation": "Total Profit / total Revenue * 100 per Category for 2023, all orders.",
+        },
+    ),
+]
+
+
+def _column_line(column: ColumnInfo) -> str:
+    """Describe one column as "name | dtype | description | samples or min-max".
+
+    Args:
+        column: Column metadata from the schema.
+
+    Returns:
+        A single prompt line.
+    """
+    if column.min is not None and column.max is not None:
+        values = f"{column.min} to {column.max}"
+    elif column.role == "identifier":
+        values = f"e.g. {column.samples[0]}" if column.samples else ""
+    else:
+        values = ", ".join(column.samples[:MAX_SAMPLES_IN_PROMPT])
+        if column.n_unique > MAX_SAMPLES_IN_PROMPT:
+            values += f" ... ({column.n_unique} values)"
+    return f"{column.name} | {column.dtype} | {column.description} | {values}"
+
+
+def _examples_text() -> str:
+    """Render the worked examples as "Q: ..." followed by the JSON answer.
+
+    Returns:
+        The examples block.
+    """
+    return "\n".join(f"Q: {question}\n{json.dumps(answer)}" for question, answer in EXAMPLES)
+
+
+def build_system_prompt(schema: DatasetSchema) -> str:
+    """Build the code-generation system prompt.
+
+    Args:
+        schema: Dataset schema (see src.data.schema).
+
+    Returns:
+        The system prompt text.
+    """
+    columns = "\n".join(_column_line(c) for c in schema.columns)
+    rules = "\n".join(f"- {rule}" for rule in schema.business_rules)
+    return (
+        "You are a pandas data analyst for a synthetic global e-commerce sales dataset (2021-2024).\n\n"
+        f"DATA: df is a pandas DataFrame of {schema.n_rows:,} orders (one row per order). Columns "
+        "(name | dtype | description | values):\n"
+        f"{columns}\n{IS_REALISED_LINE}\n\n"
+        f"BUSINESS RULES:\n{rules}\n\n"
+        f"SYNONYMS (user word -> column):\n{synonyms_as_text()}\n\n"
+        f"CODE RULES:\n{CODE_RULES}\n\n"
+        "OUTPUT: reply with ONLY a JSON object, no other text:\n"
+        '{"columns_used": ["..."], "code": "...", "explanation": "one sentence"}\n\n'
+        f"EXAMPLES:\n{_examples_text()}"
+    )
+
+
+def build_codegen_messages(question: str, schema: DatasetSchema) -> list[dict[str, str]]:
+    """Build the messages for the code-generation call.
+
+    Args:
+        question: The user's question in plain English.
+        schema: Dataset schema.
+
+    Returns:
+        [system, user] chat messages.
+    """
+    return [
+        {"role": "system", "content": build_system_prompt(schema)},
+        {"role": "user", "content": f"Q: {question.strip()}"},
+    ]
+
+
+def build_retry_messages(previous_messages: list[dict[str, str]], previous_output: str,
+                         error_text: str) -> list[dict[str, str]]:
+    """Append the failed output and the error so the model can correct itself once.
+
+    Args:
+        previous_messages: Messages sent in the failed call.
+        previous_output: The model's raw reply to those messages.
+        error_text: What went wrong (parse error, unsafe code or execution error).
+
+    Returns:
+        A new message list (the input list is not modified).
+    """
+    feedback = (
+        f"That failed with this error:\n{error_text}\n"
+        "Fix the code while following every CODE RULE (no imports, no file access, assign result). "
+        "Return corrected JSON only."
+    )
+    return [
+        *previous_messages,
+        {"role": "assistant", "content": previous_output},
+        {"role": "user", "content": feedback},
+    ]
+
+
+ANSWER_SYSTEM = """\
+You are a business analyst explaining a pandas result to a manager. Write Markdown, 80-200 words,
+in exactly this layout (replace the <...> parts, keep no angle brackets):
+**<one-sentence direct answer>**
+- <key fact with a number copied exactly from the result table>
+- <2 to 4 bullets in total>
+**Why it matters:** <one short line>
+Add "Note: the differences are small." only if the table shows the top two values less than 5% apart.
+Use ONLY numbers that appear in the result table. Never invent, estimate or calculate new numbers.
+If the table has no numbers, give none. Do not show code."""
+
+
+def build_answer_messages(question: str, code: str, result_markdown: str, n_rows: int) -> list[dict[str, str]]:
+    """Build the messages for the Markdown answer call.
+
+    Args:
+        question: The user's question.
+        code: The pandas code that produced the result.
+        result_markdown: The result table as Markdown (see src.llm.formatting).
+        n_rows: Number of rows in the full result.
+
+    Returns:
+        [system, user] chat messages.
+    """
+    user = (
+        f"Question: {question.strip()}\n\n"
+        f"Code that was run:\n```python\n{code}\n```\n\n"
+        f"Result table ({n_rows} rows):\n{result_markdown}\n\n"
+        "Write the answer now."
+    )
+    return [{"role": "system", "content": ANSWER_SYSTEM}, {"role": "user", "content": user}]

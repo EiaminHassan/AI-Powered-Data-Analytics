@@ -68,6 +68,9 @@ python -m scripts.build_schema      # regenerate data/schema.json
 python -m scripts.inspect_dataset   # regenerate docs/data_facts.md
 python -m scripts.run_sample_queries     # run the 5 M2 queries, write docs/sample_queries.md
 python -m scripts.benchmark_performance  # timing + CSV vs Parquet, write docs/performance.md
+python -m scripts.ask "question" [--provider ollama|groq]  # one live question end to end
+python -m scripts.check_column_mapping [--provider ...]  # 12 synonym phrasings, write docs/column_mapping.md
+python -m scripts.compare_models         # 5 known-answer questions per provider, write docs/model_comparison.md
 ```
 
 ## Testing and verification
