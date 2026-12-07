@@ -4,7 +4,9 @@ The code-generation system prompt is schema-aware: it lists every column with it
 description and samples (or min-max), the business rules, the synonym map, strict code
 rules that match the sandbox, the JSON output format and two worked examples.
 With a DataScope it also says which sidebar filters are already applied to df.
-The answer prompt can carry a chart description and then asks for a final "Caption:" line.
+The answer prompt can carry a chart description and then asks for a final "Caption:" line; it always lists
+FACTS computed from the result by code (the only numbers besides table values the model may use).
+build_answer_correction_messages() is the single corrective re-ask after a failed grounding check.
 """
 
 from __future__ import annotations
@@ -207,14 +209,29 @@ ANSWER_SYSTEM = """\
 You are a business analyst explaining a pandas result to a manager. Write Markdown, 80-200 words,
 in exactly this layout (replace the <...> parts, keep no angle brackets):
 **<one-sentence direct answer>**
-- <key fact with a number copied exactly from the result table>
+- <key fact with a number copied exactly from the result table or FACTS>
 - <3 to 5 bullets in total>
-**Why it matters:** <one short line>
-Use at least 3 bullets, each containing a number from the table.
-When comparing the top two values, state the % gap; call a difference small only if it is under 5%.
-Use ONLY numbers that appear in the result table. Never invent or estimate numbers; the only
-calculation allowed is the % gap between the top two values.
-If the table has no numbers, give none. Do not show code."""
+**Why it matters:** <one or two sentences>
+Always write 3 to 5 bullets and at least 80 words. Put a number from the result table or FACTS in each
+bullet when there is one; when the table and FACTS give fewer numbers, use the other bullets to say what
+the result covers (the measure and how it is calculated, the period, the filters or order statuses used),
+without adding numbers.
+NUMBERS: use ONLY numbers that appear in the result table or in FACTS, copied exactly as written there.
+Never compute percentages, gaps, shares or totals yourself; if a fact you want is not listed, leave it out.
+NAMES: never name a region, country, category, segment, month or other entity that is not in the result
+table or the question.
+Call a difference small only if FACTS show a gap under 5%.
+If the table has no numbers, give none. Do not show code.
+
+Example for a single-number result (question "Total profit in 2023?", result 1,234.56; the format only):
+**Total profit in 2023 was 1,234.56.**
+- The result is the total Profit of every 2023 order in the data scope: 1,234.56.
+- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.
+- Shipping_Cost is not part of Profit in this dataset, so profit after shipping would be lower.
+**Why it matters:** Profit shows how much of the year's sales the business keeps, which matters more than
+revenue alone when judging growth."""
+
+FACTS_HEADER = "FACTS (computed by code — the only numbers you may use besides values in the result table):"
 
 CAPTION_RULE = """\
 After the answer, end with exactly one final line in this form:
@@ -223,7 +240,7 @@ Caption: <one sentence, max 25 words, states the main takeaway of the chart with
 
 def build_answer_messages(question: str, code: str, result_markdown: str, n_rows: int,
                           previous_question: str | None = None, chart_description: str | None = None,
-                          filters_text: str | None = None) -> list[dict[str, str]]:
+                          filters_text: str | None = None, facts: list[str] | None = None) -> list[dict[str, str]]:
     """Build the messages for the Markdown answer call.
 
     Args:
@@ -235,6 +252,7 @@ def build_answer_messages(question: str, code: str, result_markdown: str, n_rows
         chart_description: The auto-chosen chart (e.g. "bar chart of Revenue by Region, 4 bars"); when given
             the model is asked for a final "Caption:" line.
         filters_text: The applied sidebar filters, or None.
+        facts: Fact strings computed from the result (src.llm.facts.compute_facts); None or empty gives "(none)".
 
     Returns:
         [system, user] chat messages.
@@ -242,11 +260,39 @@ def build_answer_messages(question: str, code: str, result_markdown: str, n_rows
     context = f"Previous question (context only): {previous_question.strip()}\n" if previous_question else ""
     scope = f"Data scope (filters already applied): {filters_text}\n" if filters_text else ""
     chart = f"Chart shown under your answer: {chart_description}\n\n" if chart_description else ""
+    fact_lines = "\n".join(f"- {fact}" for fact in facts) if facts else "(none)"
     user = (
         f"{context}{scope}Question: {question.strip()}\n\n"
         f"Code that was run:\n```python\n{code}\n```\n\n"
         f"Result table ({n_rows} rows):\n{result_markdown}\n\n"
+        f"{FACTS_HEADER}\n{fact_lines}\n\n"
         f"{chart}Write the answer now."
     )
     system = f"{ANSWER_SYSTEM}\n{CAPTION_RULE}" if chart_description else ANSWER_SYSTEM
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def build_answer_correction_messages(previous_messages: list[dict[str, str]], previous_output: str,
+                                     unsupported: list[str]) -> list[dict[str, str]]:
+    """Ask once more for the answer, naming the items the grounding check could not support.
+
+    Args:
+        previous_messages: Messages sent in the answer call.
+        previous_output: The model's answer (with its Caption line, if any).
+        unsupported: Numbers and entity names that are not in the result, FACTS, the question or the filters.
+
+    Returns:
+        A new message list (the input list is not modified).
+    """
+    feedback = (
+        "These items in your answer are not in the result table, FACTS, the question or the filters: "
+        f"{'; '.join(unsupported)}.\n"
+        "Rewrite the whole answer without them, using only numbers from the result table or FACTS and only "
+        "names from the result table or the question. Keep the same layout (and the final Caption line if "
+        "one was asked for)."
+    )
+    return [
+        *previous_messages,
+        {"role": "assistant", "content": previous_output},
+        {"role": "user", "content": feedback},
+    ]

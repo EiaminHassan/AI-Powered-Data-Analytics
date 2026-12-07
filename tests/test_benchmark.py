@@ -89,7 +89,7 @@ def test_format() -> None:
 
 
 def test_comparison_section(tmp_path: Path) -> None:
-    """The v1 -> v2 table shows old and new totals for providers with a baseline only."""
+    """The baseline -> current table shows old and new totals for providers with a baseline only."""
     totals = {"accuracy": 8, "completeness": 19, "format": 14, "n": 10, "median_seconds": 18.4}
     (tmp_path / "results_ollama.json").write_text(json.dumps({"totals": totals}), encoding="utf-8")
     new = {"provider": "ollama", "model": "m", "totals": {**totals, "accuracy": 10, "median_seconds": 15.0}}

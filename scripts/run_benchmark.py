@@ -30,7 +30,7 @@ from src.llm.pipeline import PipelineResult, run_question
 
 BENCH_DIR = PROJECT_ROOT / "benchmarks"
 RESULTS_MD = BENCH_DIR / "results.md"
-BASELINE_DIR = BENCH_DIR / "history" / "v1"
+BASELINE_DIR = BENCH_DIR / "history" / "v2"  # v2 = after the Phase 5 review fixes (v1 kept in history/v1)
 RATE_LIMIT_WAIT_S = 60
 PREVIEW_ROWS = 50  # result rows stored per question in results_<provider>.json
 
@@ -75,7 +75,8 @@ def score_item(item: dict[str, Any], out: PipelineResult) -> dict[str, Any]:
         "seconds": round(out.timings.get("total", 0.0), 2), "attempts": out.attempts,
         "retried": out.retried, "error": out.error, "code": out.code,
         "result_preview": dataframe_to_markdown(out.result, max_rows=PREVIEW_ROWS) if out.result is not None else None,
-        "answer": out.answer_markdown,
+        "answer": out.answer_markdown, "check_status": out.check_status, "check_issues": out.check_issues,
+        "llm_calls": out.llm_calls,
     }
 
 
@@ -108,7 +109,8 @@ def run_provider(provider: str, df: pd.DataFrame, schema: DatasetSchema) -> dict
             record["setup"] = setup
         records.append(record)
         print(f"[{provider}] {item['id']}. acc={record['accuracy']} comp={record['completeness']} "
-              f"fmt={record['format']} {record['seconds']:.1f}s retried={record['retried']} error={record['error']}")
+              f"fmt={record['format']} {record['seconds']:.1f}s retried={record['retried']} "
+              f"check={record['check_status']} error={record['error']}")
     seconds = [r["seconds"] for r in records]
     totals = {"accuracy": sum(r["accuracy"] for r in records), "completeness": sum(r["completeness"] for r in records),
               "format": sum(r["format"] for r in records), "n": len(records),
@@ -139,18 +141,19 @@ def provider_section(run: dict[str, Any]) -> list[str]:
 
 
 def comparison_section(runs: list[dict[str, Any]], baseline_dir: Path = BASELINE_DIR) -> list[str]:
-    """Markdown "v1 -> v2" table comparing each provider's totals with the saved v1 baseline.
+    """Markdown "v2 -> v3" table comparing each provider's totals with the saved v2 baseline.
 
     Args:
         runs: Current provider runs (saved JSON).
-        baseline_dir: Folder holding the v1 results_<provider>.json files.
+        baseline_dir: Folder holding the baseline results_<provider>.json files.
 
     Returns:
         Markdown lines (empty when no provider has a baseline).
     """
-    lines = ["## v1 -> v2 comparison", "",
-             "v1 = Phase 5 first run (`benchmarks/history/v1/`); v2 = after the Phase 5 review fixes.", "",
-             "| Provider | Accuracy v1 -> v2 | Completeness v1 -> v2 | Format v1 -> v2 | Median s v1 -> v2 |",
+    lines = ["## v2 -> v3 comparison", "",
+             "v2 = after the Phase 5 review fixes (`benchmarks/history/v2/`; v1 in `history/v1/`); "
+             "v3 = Phase 7 fixes (FACTS + narrative check).", "",
+             "| Provider | Accuracy v2 -> v3 | Completeness v2 -> v3 | Format v2 -> v3 | Median s v2 -> v3 |",
              "| --- | --- | --- | --- | --- |"]
     rows = 0
     for run in runs:

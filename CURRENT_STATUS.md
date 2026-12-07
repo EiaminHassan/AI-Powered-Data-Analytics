@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-07 (Phase 7 built: AI-driven charts, filters in the assistant and exports — awaiting verification)
+Last updated: 2026-12-07 (Phase 7 review fixes applied: grounded narrative, number formatting, Ollama timing, nits — awaiting verification)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4); awaiting owner verification.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification.
 
 ## Current phase
-Phase 7: AI-driven charts and exports (Completed — awaiting verification, 2026-12-07). Phase 8 not started.
+Phase 7: AI-driven charts and exports (verified PASS WITH MINOR ISSUES; review fixes applied 2026-12-07, awaiting verification). Phase 8 not started.
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -21,7 +21,7 @@ Phase 7: AI-driven charts and exports (Completed — awaiting verification, 2026
 | 4 | LLM client, prompt design and safe text-to-code | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 5 | Insights, conversation memory and benchmark (M3) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 6 | Dashboard, filters and chart suite | Completed — verified PASS WITH MINOR ISSUES (2026-12-07) | PASS WITH MINOR ISSUES |
-| 7 | AI-driven charts and exports | Completed — awaiting verification (2026-12-07) | - |
+| 7 | AI-driven charts and exports | Completed — verified PASS WITH MINOR ISSUES; review fixes applied, awaiting verification (2026-12-07) | PASS WITH MINOR ISSUES |
 | 8 | Advanced features: Compare (D5) and Data Story (D6) | Not started | - |
 | 9 | Hardening, full testing and deployment (M4) | Not started | - |
 | 10 | Report, demo and submission (M5, M6) | Not started | - |
@@ -342,6 +342,96 @@ Changed:
 - `src/viz/auto_chart.py` is 317 lines and `src/llm/pipeline.py` 302 (slightly above the ~300 guide).
 - Code is kept in ReportSection.code but is not printed in the PDF/Word reports.
 
+### Phase 7 review fixes (2026-12-07, after the PASS WITH MINOR ISSUES verdict)
+Created:
+- `src/llm/facts.py`: compute_facts(result, question) (pure pandas, result only). Category + value: count, top, runner-up,
+  gap (absolute and % of the runner-up; percentage points for % measures), bottom, total, top share, top-3 share (shares only
+  for non-negative money/count measures), highest of up to 2 other measures. Time series: count, first/last, highest/lowest,
+  change first -> last, largest consecutive change, total. Scalar: the value. Money 2 dp with separators, % 1 dp; each fact
+  names its scope ("... of the 5 countries in this result"). verify_narrative(md, result, facts, question, filters_text).
+- `src/llm/grounding.py`: number/entity extraction and matching used by verify_narrative, the trimmer and the caption check.
+  Numbers (with $, USD, %) match a result cell, a fact number or a question number after rounding to the shown precision
+  (% numbers may also match a 0-1 ratio x 100); years 2021-2024 and bare counts <= 31 are always accepted. Entities =
+  Region, Country, Category, Sub_Category, Customer_Segment, Order_Status values from schema.json + month names; OK when in
+  the result, question or filters (statuses also OK when the scope says realised orders; months OK when the result has them).
+- `src/llm/narrative_trim.py`: drops unsupported bullets and sentences, replaces an unsupported headline with the data
+  caption, appends "_Some statements were removed because they could not be checked against the result table._".
+- `src/llm/answer_step.py` (moved out of pipeline.py): chart choice, FACTS in the prompt, check, ONE corrective re-ask of
+  the answer step only, trim; check_status "verified" / "corrected" / "trimmed"; caption kept only if short, quoting a result
+  number AND passing the number/entity check, else the fallback caption. timed_call() records step, prompt_tokens,
+  completion_tokens (API usage field) and seconds for every LLM call (codegen, codegen retry, answer, answer re-ask).
+- `src/viz/units.py` (moved out of auto_chart.py): unit_of, plural and the unit word sets (re-exported by auto_chart).
+- `benchmarks/history/v2/`: copy of the v2 results; the report now compares v2 -> v3.
+- Tests: `tests/test_facts.py` (9), `tests/test_grounded_pipeline.py` (9).
+Changed:
+- `src/llm/prompts.py`: answer prompt lists "FACTS (computed by code — the only numbers you may use besides values in the
+  result table)"; rules: never compute percentages, gaps, shares or totals; never name an entity not in the table or
+  question; leave out facts that are not listed; 3-5 bullets and 80+ words, extra bullets describe scope without numbers;
+  one worked example answer (format only). build_answer_correction_messages() for the re-ask.
+- `src/llm/pipeline.py` (235 lines): PipelineResult gains facts, check_status, check_issues, llm_calls; uses answer_step.
+- `src/llm/formatting.py`: column_kind / format_cell / format_table / streamlit_number_formats. Year, Month, Quarter, Week,
+  Day, *_ID and integer columns all in 1900-2100 or 1-12 -> no separators ("2024"); money 2 dp with separators; % 1 dp;
+  counts with separators. Used by the PDF/Word tables (table_cells), the table image, and st.dataframe via
+  `assistant_widgets.show_dataframe` (NumberColumn "%d", "%,.2f", "%.1f%%", "%,d"). The Markdown table sent to the LLM
+  no longer shows Year as "2,024" (other cells unchanged).
+- `src/data/schema.py` + `data/schema.json`: new `values` list per categorical column with <= 20 values (all 18 countries,
+  14 sub-categories...); nothing else in schema.json changed; prompts still use the 5 samples.
+- `src/llm/memory.py` (Turn.check_status), `src/export/report_content.py` (method note: "Narrative check: Q1 verified ..."),
+  `src/ui/tab_assistant.py` ("Code and data": narrative check + first-answer issues + LLM calls line; formatted tables).
+- Nits: `scripts/ask.py` always runs on the app's filters (default realised orders; --region/--year/--all-statuses) and
+  prints the check status and LLM calls; `auto_figures.hover_format` Args; `docx_report._repeat_header(row: _Row)`;
+  `auto_chart.py` 317 -> 286 lines, `pipeline.py` 302 -> 235 lines (helpers moved, behaviour unchanged).
+- `scripts/run_benchmark.py`: baseline v2, records check_status/check_issues/llm_calls per question.
+
+### Phase 7 review-fix checks run on 2026-12-07
+- `pytest -q` -> `358 passed, 1 skipped` (340 before + 18 new; skip = optional pypdf test).
+- Streamlit AppTest of app.py with a scripted fake OpenAI client: no exceptions; an ungrounded answer re-asked once then
+  trimmed ("Narrative check: trimmed (first answer had unsupported: 77.7%, Germany)"), headline kept, note shown; LLM calls
+  line shown; a Year/Revenue result rendered; all scripted replies used (no extra call).
+- Benchmark v3 (final code, live): `python -m scripts.run_benchmark --provider ollama` and `--provider groq`:
+
+| Provider | Accuracy v2 -> v3 | Completeness v2 -> v3 | Format v2 -> v3 | Median s v2 -> v3 |
+| --- | --- | --- | --- | --- |
+| groq / openai/gpt-oss-120b | 10/10 -> 10/10 | 20/20 -> 20/20 | 14/20 -> 20/20 | 1.6 -> 1.8 |
+| ollama / qwen2.5-coder:3b | 8/10 -> 8/10 | 19/20 -> 19/20 | 17/20 -> 20/20 | 20.4 -> 25.2 |
+
+  Check status: Ollama 9 verified, 1 trimmed (Q6); Groq 8 verified, 1 corrected (Q6), 1 trimmed (Q9). The first v3 attempt (FACTS
+  rules only) dropped format to 11/20 on both providers (answers of 26-59 words, below the scorer's 60); the 3-5 bullets /
+  80-words rule and the worked example fixed it (intermediate runs: Groq 20/20, Ollama 12/20, then 20/20 both).
+- Ollama timing, 3 questions as one app conversation (default filters, memory on), `qwen2.5-coder:3b`, tokens from the API
+  usage field:
+
+| Question | Run | Codegen prompt + completion tokens, s | Answer prompt + completion tokens, s | Re-ask | Total s |
+| --- | --- | --- | --- | --- | --- |
+| Which region has the highest realised revenue? | before | 1,879 + 76, 85.1 (model cold) | 391 + 168, 24.7 | - | 110.0 |
+| | after | 1,879 + 80, 27.9 | 856 + 254, 27.6 | - | 55.5 |
+| Show monthly revenue for 2024 | before | 2,190 + 75, 25.1 | 621 + 161, 27.5 | - | 52.7 |
+| | after | 2,152 + 73, 19.9 | 1,108 + 235, 32.5 | - | 52.5 |
+| Which country has the highest revenue in Europe? | before | 2,643 + 78, 25.1 | 423 + 152, 18.5 | - | 43.9 |
+| | after | 2,621 + 78, 23.4 | 879 + 359, 41.3 | 1,338 + 359, 37.8 | 102.7 |
+
+  Findings: the largest prompt is 2,643 tokens (32% of OLLAMA_CONTEXT_LENGTH=8192, confirmed in the Ollama service
+  environment and /api/ps): nothing is truncated. No section is duplicated (schema sent once; history = at most 5 turns of
+  code + 10-row preview + 400-char answer, about 250-450 tokens per turn), so nothing was trimmed. Native /api/chat timings
+  (warm): codegen prompt eval 1,879 tokens in 5.3 s (0.1 s when the prefix is cached, also after an answer call), generation
+  about 10 tokens/s. The slow cases are (1) a cold model load (85 s on the first call; Ollama unloads after 5 idle minutes),
+  (2) generation length: the answer step now writes 235-360 tokens (80+ words + FACTS) instead of 150-170, and (3) a re-ask
+  doubles the answer step. Run-to-run variation is large on this machine (5.9 GB RAM, ~300 MB free with the 2.4 GB model
+  mmapped). The Europe answer (before) also showed the old bug: "top three ... 77.1%" (real 63.0%).
+
+### Phase 7 known issues (after review fixes)
+- The check covers numbers and entity names, not meaning: the 3B model can still write a wrong sentence without new numbers
+  (e.g. an earlier run said "Revenue is calculated as Revenue minus Cost"; the worked example was changed to stop that, but
+  this class of error is not detectable by the check). Product names and payment/shipping methods are not checked.
+- Ambiguous segment names "New" and "Regular" are not checked (ordinary English words). "May" as a word at the start of a
+  sentence would be read as a month.
+- A narrative number written in another form (e.g. "0.98 million", "981.6K") is flagged as unsupported.
+- Ollama answers are longer (80+ words) and a re-ask costs a second answer call: median 25.2 s vs 20.4 s in v2. Groq is
+  unaffected (1.8 s). Keeping the model loaded (OLLAMA_KEEP_ALIVE on the Ollama service) would remove the cold-load case;
+  not changed (server setting, owner decision).
+- The 3B model often copies the example's scope sentence word for word ("It covers only the orders allowed by ...").
+- Ollama Q4/Q5 accuracy failures from v2 remain (code step; out of scope for this fix).
+
 ## Phase 4: files created / changed (2026-12-06)
 - `src/config.py`: `DEFAULT_CONTEXT_TOKENS = 8192`, `CONTEXT_WARNING_RATIO = 0.85`, `GROQ_BASE_URL`, `DEFAULT_GROQ_MODEL`,
   `get_context_tokens()` (LLM_CONTEXT_TOKENS), `get_groq_settings()` (None without GROQ_API_KEY). `get_llm_settings()` unchanged.
@@ -524,6 +614,7 @@ Phase 1 checks run on 2026-12-05:
 1. Owner reviews the Phase 5 review fixes and commits (including `benchmarks/history/v1/`); still to confirm: the all-orders default for the LLM.
 2. Owner decides on the Ollama preset limit (INSIGHT_MAX_TOKENS / timeout) and the 2 dp display of rates in `format_value`.
 3. Owner reviews the Phase 6 polish fixes and the final touch-up (see `docs/screenshots/`) in a browser, commits, and runs the Streamlit Cloud smoke deployment (Python version, secrets).
-4. Owner verifies Phase 7 in the browser (see the click list in HANDOFF.md), opens docs/samples/sample_answer.pdf and .docx,
-   and commits.
+4. Owner verifies the Phase 7 review fixes (grounded narrative, "Code and data" check/LLM-call lines, Table override showing
+   981,620.66 and Year 2024, PDF/Word tables), reviews the benchmark v3 and Ollama timing tables, and commits
+   (including `benchmarks/history/v2/`). Owner decision: OLLAMA_KEEP_ALIVE for local demos.
 5. Phase 8: Advanced features — Compare (D5) and Data Story (D6) (NOT STARTED).

@@ -16,6 +16,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
+from docx.table import _Row
 from docx.text.paragraph import Paragraph
 
 from src.export.report_content import ReportContent, ReportSection, markdown_to_blocks, table_cells
@@ -61,8 +62,12 @@ def _page_setup(doc: DocxDocument, content: ReportContent) -> None:
             run.font.color.rgb = MUTED
 
 
-def _repeat_header(row) -> None:  # noqa: ANN001 - python-docx _Row
-    """Mark a table row as a header row repeated on every page."""
+def _repeat_header(row: _Row) -> None:
+    """Mark a table row as a header row repeated on every page.
+
+    Args:
+        row: The first row of a python-docx table.
+    """
     properties = row._tr.get_or_add_trPr()
     element = OxmlElement("w:tblHeader")
     element.set(qn("w:val"), "true")

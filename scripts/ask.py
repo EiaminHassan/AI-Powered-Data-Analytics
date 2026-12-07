@@ -4,8 +4,9 @@ Run from the project root:
     python -m scripts.ask "Which region has the highest total profit?" [--provider ollama|groq]
         [--region Europe] [--year 2024] [--all-statuses] [--export docs/samples]
 
-With any filter option (or --export) the question runs on the same filtered frame as the app's AI Assistant
-(sidebar apply_filters + describe_filters); without them it runs on all 10,000 orders as before.
+The question always runs on the same filtered frame as the app's AI Assistant (sidebar apply_filters +
+describe_filters). The default is the app's default: all years and regions, realised orders only
+(Delivered + Processing); --all-statuses includes cancelled and returned orders.
 --export saves sample_answer.pdf/.docx and sample_chart.png/.svg for the answer into the given folder.
 
 Also provides the shared helpers load_inputs() and make_client() used by the other LLM scripts.
@@ -100,6 +101,13 @@ def print_result(out: PipelineResult) -> None:
         print(f"Caption ({out.caption_source}): {out.caption}")
     if out.filters_text:
         print(f"Filters: {out.filters_text} ({out.n_rows_in_scope:,} orders)")
+    if out.check_status:
+        print(f"Narrative check: {out.check_status}"
+              + (f" (first answer had unsupported: {', '.join(out.check_issues)})" if out.check_issues else ""))
+    if out.llm_calls:
+        from src.llm.answer_step import calls_summary
+
+        print(f"LLM calls: {calls_summary(out.llm_calls)}")
     if out.error:
         print(f"\nERROR: {out.error}")
     print("\nTimings (s): " + ", ".join(f"{k}={v:.2f}" for k, v in out.timings.items()))
@@ -156,13 +164,11 @@ def main() -> None:
     logging.getLogger("fontTools").setLevel(logging.WARNING)  # fpdf2 font subsetting is very chatty at INFO
     df, schema = load_inputs()
     client = make_client(args.provider)
-    scope = None
-    if args.region or args.year or args.all_statuses or args.export:
-        from src.ui.filters import FilterState, apply_filters, describe_filters  # needs streamlit only at import
+    from src.ui.filters import FilterState, apply_filters, describe_filters  # needs streamlit only at import
 
-        state = FilterState(years=args.year, regions=args.region, include_all_statuses=args.all_statuses)
-        df = apply_filters(df, state)
-        scope = DataScope(describe_filters(state), not args.all_statuses, len(df))
+    state = FilterState(years=args.year, regions=args.region, include_all_statuses=args.all_statuses)
+    df = apply_filters(df, state)
+    scope = DataScope(describe_filters(state), not args.all_statuses, len(df))
     out = run_question(args.question, df, schema, client, scope=scope)
     print_result(out)
     if args.export and not out.error:

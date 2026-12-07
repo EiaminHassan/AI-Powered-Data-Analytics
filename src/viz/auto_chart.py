@@ -3,13 +3,13 @@
 Pure functions: no Streamlit and no LLM. choose_chart() applies fixed rules in order (metric, line, scatter,
 bar, grouped bar, table); allowed_overrides() lists the kinds that can really be drawn for a result; spec_for()
 builds the spec for a user override; build_figure() draws it (Plotly traces live in src.viz.auto_figures).
-Texts (chart description, fallback caption, title) are in src.viz.chart_text; the Matplotlib twin for
-exports is src.viz.static_charts. Both use chart_frame() so every drawing shows the same rows.
+Texts (chart description, fallback caption, title) are in src.viz.chart_text, unit and plural helpers in
+src.viz.units; the Matplotlib twin for exports is src.viz.static_charts. Both use chart_frame() so every
+drawing shows the same rows.
 """
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -17,6 +17,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from src.viz.theme import color_map_for, short_label
+from src.viz.units import plural, unit_of  # noqa: F401 - re-exported for chart_text, auto_figures
 
 KINDS: tuple[str, ...] = ("metric", "bar", "line", "scatter", "table")
 TOP_N = 15
@@ -26,9 +27,6 @@ SCATTER_MIN_ROWS = 20
 MONTH_NAMES = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 TIME_NAMES = frozenset({"year", "month", "order_date", "date", "quarter", "year_month", "year_quarter",
                         "week", "month_name", "period"})
-MONEY_WORDS = frozenset({"revenue", "profit", "cost", "price", "sales", "usd", "spend"})
-PERCENT_WORDS = frozenset({"%", "margin", "pct", "percent", "percentage", "rate", "share"})
-COUNT_WORDS = frozenset({"orders", "count", "quantity", "qty", "number", "n"})
 
 
 @dataclass
@@ -43,26 +41,6 @@ class ChartSpec:
     note: str | None = None
     horizontal: bool = False
     hover: str | None = None
-
-
-def unit_of(column: str | None) -> str:
-    """Classify a column by unit from its name.
-
-    Args:
-        column: Column name (e.g. "Revenue", "Profit_Margin_%", "Orders").
-
-    Returns:
-        "percent", "money", "count" or "other" (percent wins: "Profit_Margin_%" is not money).
-    """
-    name = (column or "").lower()
-    tokens = set(re.split(r"[_\s()]+", name.replace("%", "_%_")))
-    if tokens & PERCENT_WORDS:
-        return "percent"
-    if tokens & MONEY_WORDS:
-        return "money"
-    if tokens & COUNT_WORDS:
-        return "count"
-    return "other"
 
 
 def _is_time(series: pd.Series, name: str) -> bool:
@@ -117,8 +95,15 @@ def normalise_result(result: Any) -> pd.DataFrame | Any:
     return _combine_year_parts(frame)
 
 
-def _roles(frame: pd.DataFrame) -> tuple[list[str], list[str], list[str]]:
-    """Split columns into (time, category, numeric) lists, in column order."""
+def column_roles(frame: pd.DataFrame) -> tuple[list[str], list[str], list[str]]:
+    """Split columns into (time, category, numeric) lists, in column order.
+
+    Args:
+        frame: A normalised result (see normalise_result).
+
+    Returns:
+        (time columns, category columns, numeric columns).
+    """
     time, category, numeric = [], [], []
     for name in frame.columns:
         series = frame[name]
@@ -138,22 +123,6 @@ def scalar_value(data: Any) -> Any | None:
     if not isinstance(data, pd.DataFrame):
         return data
     return data.iat[0, 0] if data.shape == (1, 1) else None
-
-
-def plural(column: str, n: int) -> str:
-    """Count with a plural noun from a column name: "1 region", "4 regions", "18 countries".
-
-    Args:
-        column: Column name, e.g. "Region".
-        n: The count.
-
-    Returns:
-        The phrase.
-    """
-    word = short_label(column).lower()
-    if n != 1:
-        word = word[:-1] + "ies" if word.endswith("y") and word[-2:-1] not in "aeiou" else word + "s"
-    return f"{n:,} {word}"
 
 
 def _bar_spec(data: pd.DataFrame, x: str, ys: list[str]) -> ChartSpec:
@@ -204,7 +173,7 @@ def choose_chart(result: Any) -> ChartSpec:
         return ChartSpec("metric", None, [column] if column else [], reason="Metric: the answer is a single number")
     if data.empty:
         return ChartSpec("table", reason="Table: the result has no rows")
-    time, category, numeric = _roles(data)
+    time, category, numeric = column_roles(data)
     if time and 1 <= len(numeric) <= 3 and len(data) >= 2 and len(category) <= 1:
         color = category[0] if category and len(numeric) == 1 else None
         if not category or (color and data[color].nunique() <= MAX_COLOR_GROUPS):
@@ -233,7 +202,7 @@ def allowed_overrides(result: Any) -> list[str]:
     if scalar_value(data) is not None:
         allowed.add("metric")
     elif not data.empty:
-        time, category, numeric = _roles(data)
+        time, category, numeric = column_roles(data)
         if numeric and (category or time):
             allowed.add("bar")
         if numeric and time and len(data) >= 2:
@@ -264,7 +233,7 @@ def spec_for(result: Any, kind: str) -> ChartSpec:
     if kind == "table":
         return ChartSpec("table", reason="Table: chosen by you")
     data = normalise_result(result)
-    time, category, numeric = _roles(data)
+    time, category, numeric = column_roles(data)
     if kind == "bar":
         ys = numeric[:3] if _same_unit(numeric[:3]) else numeric[:1]
         return _bar_spec(data, (category or time)[0], ys)

@@ -18,7 +18,8 @@
         "ORD-000005"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": []
     },
     {
       "name": "Order_Date",
@@ -35,7 +36,8 @@
         "2023-07-13"
       ],
       "min": "2021-01-05",
-      "max": "2024-12-24"
+      "max": "2024-12-24",
+      "values": []
     },
     {
       "name": "Year",
@@ -51,7 +53,8 @@
         "2021"
       ],
       "min": "2021",
-      "max": "2024"
+      "max": "2024",
+      "values": []
     },
     {
       "name": "Month",
@@ -68,7 +71,8 @@
         "12"
       ],
       "min": "1",
-      "max": "12"
+      "max": "12",
+      "values": []
     },
     {
       "name": "Quarter",
@@ -84,7 +88,13 @@
         "Q1"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4"
+      ]
     },
     {
       "name": "Season",
@@ -100,7 +110,13 @@
         "Winter"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Fall",
+        "Spring",
+        "Summer",
+        "Winter"
+      ]
     },
     {
       "name": "Customer_ID",
@@ -117,7 +133,8 @@
         "CUST-01842"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": []
     },
     {
       "name": "Customer_Gender",
@@ -131,7 +148,11 @@
         "Male"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Female",
+        "Male"
+      ]
     },
     {
       "name": "Customer_Segment",
@@ -147,7 +168,13 @@
         "VIP"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "New",
+        "Premium",
+        "Regular",
+        "VIP"
+      ]
     },
     {
       "name": "Region",
@@ -163,7 +190,13 @@
         "Europe"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Asia",
+        "Europe",
+        "Middle East",
+        "North America"
+      ]
     },
     {
       "name": "Country",
@@ -180,7 +213,27 @@
         "China"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Canada",
+        "China",
+        "Egypt",
+        "France",
+        "Germany",
+        "India",
+        "Italy",
+        "Japan",
+        "Jordan",
+        "Kuwait",
+        "Mexico",
+        "Saudi Arabia",
+        "Singapore",
+        "South Korea",
+        "Spain",
+        "UAE",
+        "UK",
+        "USA"
+      ]
     },
     {
       "name": "Category",
@@ -197,7 +250,14 @@
         "Electronics"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Beauty & Health",
+        "Books & Media",
+        "Clothing",
+        "Electronics",
+        "Home & Kitchen"
+      ]
     },
     {
       "name": "Sub_Category",
@@ -214,7 +274,23 @@
         "Women's Wear"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Appliances",
+        "Books",
+        "Footwear",
+        "Furniture",
+        "Headphones",
+        "Kitchen Tools",
+        "Laptops",
+        "Men's Wear",
+        "Skincare",
+        "Smartphones",
+        "Software",
+        "Supplements",
+        "Tablets",
+        "Women's Wear"
+      ]
     },
     {
       "name": "Product_Name",
@@ -231,7 +307,8 @@
         "Rich Dad Poor Dad"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": []
     },
     {
       "name": "Unit_Price",
@@ -248,7 +325,8 @@
         "142.05"
       ],
       "min": "10.01",
-      "max": "2497.76"
+      "max": "2497.76",
+      "values": []
     },
     {
       "name": "Quantity",
@@ -265,7 +343,8 @@
         "5"
       ],
       "min": "1",
-      "max": "10"
+      "max": "10",
+      "values": []
     },
     {
       "name": "Discount",
@@ -282,7 +361,8 @@
         "0.4"
       ],
       "min": "0.0",
-      "max": "0.5"
+      "max": "0.5",
+      "values": []
     },
     {
       "name": "Revenue",
@@ -299,7 +379,8 @@
         "165.66"
       ],
       "min": "5.33",
-      "max": "19966.5"
+      "max": "19966.5",
+      "values": []
     },
     {
       "name": "Cost",
@@ -316,7 +397,8 @@
         "14.28"
       ],
       "min": "4.85",
-      "max": "15729.67"
+      "max": "15729.67",
+      "values": []
     },
     {
       "name": "Profit",
@@ -333,7 +415,8 @@
         "14.83"
       ],
       "min": "-1572.9",
-      "max": "9144.15"
+      "max": "9144.15",
+      "values": []
     },
     {
       "name": "Profit_Margin_%",
@@ -350,7 +433,8 @@
         "35.49"
       ],
       "min": "-50.0",
-      "max": "54.99"
+      "max": "54.99",
+      "values": []
     },
     {
       "name": "Shipping_Cost",
@@ -367,7 +451,8 @@
         "5.4"
       ],
       "min": "2.0",
-      "max": "99.99"
+      "max": "99.99",
+      "values": []
     },
     {
       "name": "Shipping_Method",
@@ -383,7 +468,13 @@
         "Standard"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Economy",
+        "Express",
+        "Overnight",
+        "Standard"
+      ]
     },
     {
       "name": "Shipping_Days",
@@ -400,7 +491,8 @@
         "5"
       ],
       "min": "3",
-      "max": "25"
+      "max": "25",
+      "values": []
     },
     {
       "name": "Payment_Method",
@@ -417,7 +509,16 @@
         "Google Pay"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Apple Pay",
+        "Bank Transfer",
+        "Cash on Delivery",
+        "Credit Card",
+        "Debit Card",
+        "Google Pay",
+        "PayPal"
+      ]
     },
     {
       "name": "Order_Status",
@@ -433,7 +534,13 @@
         "Cancelled"
       ],
       "min": null,
-      "max": null
+      "max": null,
+      "values": [
+        "Cancelled",
+        "Delivered",
+        "Processing",
+        "Returned"
+      ]
     }
   ],
   "business_rules": [

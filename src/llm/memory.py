@@ -3,8 +3,8 @@
 Each turn keeps the question, the generated code, a small Markdown preview of the result
 and the answer. to_messages() turns them into compact chat messages so follow-up
 questions ("and in 2024 only?") can reuse the earlier logic. Turns also keep the filters
-that were active, the full result, the auto chart spec and the caption, so exports can
-rebuild each answer exactly as it was produced.
+that were active, the full result, the auto chart spec, the caption and the narrative check status, so
+exports can rebuild each answer exactly as it was produced.
 """
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ class Turn:
     chart_spec: Any = field(default=None, compare=False)
     result: pd.DataFrame | None = field(default=None, compare=False, repr=False)
     n_rows_in_scope: int | None = None
+    check_status: str = ""
 
 
 def _truncate(text: str, limit: int) -> str:
@@ -132,4 +133,5 @@ def turn_from_result(out: "PipelineResult") -> Turn | None:
     preview = dataframe_to_markdown(out.result, max_rows=PREVIEW_ROWS)
     return Turn(question=out.question, code=out.code, result_preview=preview, answer=out.answer_markdown,
                 filters_text=out.filters_text, caption=out.caption or "", caption_source=out.caption_source,
-                chart_spec=out.chart_spec, result=out.result, n_rows_in_scope=out.n_rows_in_scope)
+                chart_spec=out.chart_spec, result=out.result, n_rows_in_scope=out.n_rows_in_scope,
+                check_status=out.check_status)

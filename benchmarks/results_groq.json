@@ -12,14 +12,30 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.69,
+      "format": 2,
+      "seconds": 1.62,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df['Revenue'].sum().round(2)",
       "result_preview": "| value |\n| --- |\n| 5,284,387.70 |",
-      "answer": "**The total revenue across all orders is $5,284,387.70.**  \n- Revenue sum: **5,284,387.70**  \n- Overall sales amount to **5,284,387.70** dollars  \n- Aggregate revenue recorded: **5,284,387.70**  \n\n**Why it matters:** This figure shows the full monetary contribution of all orders, essential for assessing business performance."
+      "answer": "**The total revenue across all orders is 5,284,387.70.**\n- The summed Revenue field for every order in the current data scope equals 5,284,387.70.\n- This figure reflects the total sales amount before any deductions such as discounts or returns.\n- The calculation used the `.sum()` function on the Revenue column and was rounded to two decimal places.\n- Only orders that meet the active filters and order statuses are included, so excluded orders are not part of this total.\n- No other monetary components (e.g., Cost, Shipping) are part of this Revenue total.\n\n**Why it matters:** Revenue indicates the overall size of the business\u2019s sales activity, providing a baseline for assessing growth and profitability.",
+      "check_status": "verified",
+      "check_issues": [],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 1814,
+          "completion_tokens": 73,
+          "seconds": 0.81
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 630,
+          "completion_tokens": 182,
+          "seconds": 0.8
+        }
+      ]
     },
     {
       "id": 2,
@@ -33,14 +49,30 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.58,
+      "format": 2,
+      "seconds": 1.72,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df.groupby('Country', observed=True)['Revenue'].sum().round(2).sort_values(ascending=False)",
       "result_preview": "| Country | Revenue |\n| --- | --- |\n| Canada | 454,911.29 |\n| USA | 444,541.88 |\n| Mexico | 431,676.58 |\n| Egypt | 344,299.35 |\n| Jordan | 297,916.85 |\n| China | 295,780.41 |\n| Japan | 288,011.04 |\n| Italy | 279,837.36 |\n| India | 271,854.16 |\n| France | 263,944.47 |\n| UK | 250,862.62 |\n| Kuwait | 245,041.85 |\n| Spain | 242,483.27 |\n| South Korea | 238,989.94 |\n| Saudi Arabia | 238,001.02 |\n| Germany | 237,529.83 |\n| Singapore | 235,371.63 |\n| UAE | 223,334.15 |",
-      "answer": "**Canada generated the highest revenue.**  \n- Canada\u202f=\u202f454,911.29 (top value)  \n- USA\u202f=\u202f444,541.88, which is **2.33%** lower than Canada (small gap)  \n- Mexico\u202f=\u202f431,676.58  \n- Egypt\u202f=\u202f344,299.35  \n\n**Why it matters:** Canada\u2019s lead, though modest, indicates it is the primary revenue driver in the dataset."
+      "answer": "**Canada generated the highest revenue at 454,911.29.**  \n- Canada leads with Revenue\u202f=\u202f454,911.29, the top figure in the list.  \n- The result covers 18 countries, each summed across all orders in the current filters.  \n- The runner\u2011up, USA, posted Revenue\u202f=\u202f444,541.88, leaving a gap of 10,369.41 between the two.  \n- The bottom country, UAE, recorded Revenue\u202f=\u202f223,334.15, showing the range of performance across the set.  \n- This ranking reflects total Revenue per country, calculated by summing the Revenue column and rounding to two decimals.  \n\n**Why it matters:** Knowing that Canada contributes the most revenue (8.6% of the total 5,284,387.70) helps prioritize market focus and resource allocation for growth.",
+      "check_status": "verified",
+      "check_issues": [],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 1812,
+          "completion_tokens": 104,
+          "seconds": 0.67
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 958,
+          "completion_tokens": 260,
+          "seconds": 1.03
+        }
+      ]
     },
     {
       "id": 3,
@@ -52,14 +84,30 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.49,
+      "format": 2,
+      "seconds": 1.72,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "d = df[(df['Year']==2024) & (df['Order_Status']=='Cancelled')]\nresult = d.shape[0]",
       "result_preview": "| value |\n| --- |\n| 180 |",
-      "answer": "**There were 180 orders cancelled in 2024.**  \n- Total cancelled orders: **180**  \n- This figure represents **180** out of all 2024 transactions  \n- The cancelled count stands at **180**, matching the recorded value in the result table  \n\n**Why it matters:** A high cancellation count can signal issues in order fulfillment or customer satisfaction that need attention."
+      "answer": "**There were 180 orders cancelled in 2024.**\n- The query counted rows where Year\u202f=\u202f2024 and Order_Status\u202f=\u202fCancelled, giving a result value of 180.\n- This figure represents the total number of cancelled orders after applying the active filters on year and status.\n- No other order statuses or years are included, so the count is limited to the specified scope.\n- The calculation used `d.shape[0]`, which returns the number of rows that meet the filter criteria.\n\n**Why it matters:** Cancelled orders affect revenue and operational efficiency; tracking them helps identify issues in order fulfillment or customer satisfaction.",
+      "check_status": "verified",
+      "check_issues": [],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 1815,
+          "completion_tokens": 86,
+          "seconds": 1.1
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 634,
+          "completion_tokens": 156,
+          "seconds": 0.6
+        }
+      ]
     },
     {
       "id": 4,
@@ -73,14 +121,30 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.4,
+      "format": 2,
+      "seconds": 1.68,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "d = df[df['Customer_Segment'] == 'VIP']\nresult = d['Discount'].mean().round(4)",
       "result_preview": "| value |\n| --- |\n| 0.19 |",
-      "answer": "**The average discount for VIP customers is 0.19.**  \n- 0.19\u202f% average discount observed  \n- 0.19\u202f% reflects the sole calculated mean value  \n- 0.19\u202f% is the only numeric result from the query  \n\n**Why it matters:** This figure shows the typical price concession offered to high\u2011value clients."
+      "answer": "**The average discount for VIP customers is 0.19.**\n- The computed mean discount for the VIP segment is 0.19.\n- This figure reflects the average of the Discount column after filtering the data to only include orders where Customer_Segment equals VIP.\n- The calculation uses the mean function and rounds the result to four decimal places, as shown in the result table.\n- Only orders that meet the active filter criteria are included; any non\u2011VIP orders are excluded from this average.\n- No other discounts or segments are considered in this metric.\n\n**Why it matters:** Knowing the average discount given to VIP customers helps assess pricing strategy and profitability for this high\u2011value segment.",
+      "check_status": "verified",
+      "check_issues": [],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 1815,
+          "completion_tokens": 92,
+          "seconds": 0.8
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 636,
+          "completion_tokens": 166,
+          "seconds": 0.86
+        }
+      ]
     },
     {
       "id": 5,
@@ -95,13 +159,29 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 1.73,
+      "seconds": 2.26,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df['Payment_Method'].value_counts().head().reset_index().rename(columns={'index':'Payment_Method','Payment_Method':'Count'})",
       "result_preview": "| Count | count |\n| --- | --- |\n| Debit Card | 1,486 |\n| PayPal | 1,470 |\n| Credit Card | 1,430 |\n| Bank Transfer | 1,426 |\n| Google Pay | 1,422 |",
-      "answer": "**Debit Card is the most frequently used payment method.**  \n- 1,486 transactions used Debit Card  \n- PayPal follows with 1,470 transactions (\u2248\u202f1% gap, a small difference)  \n- Credit Card accounts for 1,430 transactions  \n- Bank Transfer accounts for 1,426 transactions  \n- Google Pay accounts for 1,422 transactions  \n\n**Why it matters:** Knowing the leading payment option helps prioritize support and marketing resources for the most common customer preference."
+      "answer": "**Debit Card is the most frequently used payment method, with 1,486 occurrences.**\n- The top count is Debit Card with count **1,486**.\n- The runner\u2011up is PayPal with count **1,470**, only **16** fewer than Debit Card.\n- Credit Card follows with count **1,430**, and Bank Transfer has **1,426**.\n- Google Pay is the bottom of the top\u20115 list with count **1,422**.\n- The result covers the five most common payment methods, calculated by counting each method across all orders that meet the current filters and order\u2011status criteria.\n\n**Why it matters:** Knowing that Debit Card leads by a small margin helps prioritize payment\u2011gateway negotiations and marketing focus, while the close competition indicates customers are comfortable with multiple digital options.",
+      "check_status": "verified",
+      "check_issues": [],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 3093,
+          "completion_tokens": 82,
+          "seconds": 0.64
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 823,
+          "completion_tokens": 224,
+          "seconds": 1.6
+        }
+      ]
     },
     {
       "id": 6,
@@ -114,13 +194,37 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 1.36,
+      "seconds": 3.03,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "d = df[df['Category'] == 'Electronics']\ng = d[['Profit','Revenue']].sum()\nmargin = g['Profit'] / g['Revenue'] * 100\nresult = pd.DataFrame({'Profit_Margin_%':[round(margin,2)]})",
-      "result_preview": "| Profit_Margin_% |\n| --- |\n| 27.36 |",
-      "answer": "**The profit margin for Electronics is 27.36\u202f%.**  \n- Profit margin = **27.36**% (rounded to two decimals)  \n- This figure is derived from the total profit and revenue for the Electronics category  \n- No other categories are shown for direct comparison, so no % gap is calculated  \n\n**Why it matters:** A 27.36\u202f% margin indicates strong profitability for Electronics, guiding resource allocation and pricing strategy."
+      "code": "d = df[df['Category'] == 'Electronics']\ng = d[['Profit','Revenue']].sum()\ng['Profit_Margin_%'] = g['Profit'] / g['Revenue'] * 100\nresult = pd.DataFrame(g).T.round(2)",
+      "result_preview": "| Profit | Revenue | Profit_Margin_% |\n| --- | --- | --- |\n| 925,448.15 | 3,382,028.46 | 27.36 |",
+      "answer": "**The profit margin for the Electronics category is 27.36\u202f%.**  \n- The total Profit for Electronics is 925,448.15, as shown in the result table.  \n- The total Revenue for Electronics is 3,382,028.46, the base used for the margin calculation.  \n- The computed Profit_Margin_% is 27.36, derived from Profit divided by Revenue.  \n- The result table contains 1 row, confirming the aggregation of all Electronics orders in the current data scope.  \n- The analysis respects the filter on Category = Electronics and uses the standard definitions of Profit and Revenue in the dataset.  \n\n**Why it matters:** The 27.36\u202f% margin shows how much profit the Electronics category generates relative to its revenue, indicating its efficiency.",
+      "check_status": "corrected",
+      "check_issues": [
+        "100"
+      ],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 2839,
+          "completion_tokens": 142,
+          "seconds": 0.79
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 701,
+          "completion_tokens": 284,
+          "seconds": 1.16
+        },
+        {
+          "step": "answer re-ask",
+          "prompt_tokens": 993,
+          "completion_tokens": 283,
+          "seconds": 1.07
+        }
+      ]
     },
     {
       "id": 7,
@@ -135,14 +239,30 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.67,
+      "format": 2,
+      "seconds": 2.22,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "d = df[df['Year'] == 2023]\ng = d.groupby('Month', observed=True)['Revenue'].sum().round(2)\nresult = g.sort_values(ascending=False).head(1)",
-      "result_preview": "| Month | Revenue |\n| --- | --- |\n| 10 | 243,996.98 |",
-      "answer": "**October\u202f2023 had the highest revenue.**  \n- Revenue:\u202f243,996.98  \n- Month index:\u202f10  \n- Total revenue for the top month:\u202f243,996.98  \n\n**Why it matters:** This peak month drives the bulk of annual earnings and should guide resource allocation."
+      "code": "d = df[df['Year'] == 2023]\ng = d.groupby('Month', observed=True)['Revenue'].sum().round(2)\nresult = g.sort_values(ascending=False)",
+      "result_preview": "| Month | Revenue |\n| --- | --- |\n| 10 | 243,996.98 |\n| 9 | 226,111.87 |\n| 11 | 214,531.59 |\n| 4 | 212,100.12 |\n| 8 | 208,638.33 |\n| 3 | 197,306.40 |\n| 7 | 194,852.38 |\n| 6 | 185,774.37 |\n| 5 | 167,834.38 |\n| 1 | 160,492.14 |\n| 12 | 159,644.80 |\n| 2 | 137,356.66 |",
+      "answer": "**October 2023 had the highest revenue,\u202f243,996.98.**  \n- The peak month is Oct with Revenue\u202f243,996.98 (the largest value in the result table).  \n- The total Revenue across all 12 months sums to\u202f2,308,640.02, showing the overall scale of 2023 sales.  \n- The lowest month is Feb with Revenue\u202f137,356.66, highlighting the range between the best and worst periods.  \n- There are 12 monthly periods in the analysis, covering the full calendar year.  \n- The largest month\u2011to\u2011month jump is from Feb to Mar, an increase of\u202f59,949.74, indicating a strong early\u2011year growth spur.  \n\n**Why it matters:** Identifying October as the revenue peak helps focus marketing and inventory strategies on the factors that drove that surge, while the contrast with February points to opportunities for improvement in slower months.",
+      "check_status": "verified",
+      "check_issues": [],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 1816,
+          "completion_tokens": 113,
+          "seconds": 1.29
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 911,
+          "completion_tokens": 275,
+          "seconds": 0.84
+        }
+      ]
     },
     {
       "id": 8,
@@ -155,13 +275,29 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 1.13,
+      "seconds": 1.94,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "d = df[df['Is_Realised']]\nresult = d['Revenue'].sum().round(2)",
       "result_preview": "| value |\n| --- |\n| 3,845,611.08 |",
-      "answer": "**The realised revenue from delivered and processing orders is\u202f3,845,611.08.**  \n- **3,845,611.08**\u202fis the total summed revenue for all realised orders.  \n- This figure represents **3,845,611.08**\u202fdollars of income that has actually been earned.  \n- The same **3,845,611.08**\u202fvalue appears as the sole entry in the result table.  \n\n**Why it matters:** It shows the exact amount of revenue the business can count on from orders that are already delivered or in processing."
+      "answer": "**Realised revenue for delivered and processing orders is 3,845,611.08.**\n- The summed Revenue of all orders flagged as Is_Realised equals 3,845,611.08.\n- This figure includes only orders with statuses \u201cdelivered\u201d or \u201cprocessing\u201d as defined by the filter applied before summing.\n- The calculation uses the Revenue column and applies a rounding to two decimal places, resulting in the displayed value.\n- No other order statuses or non\u2011realised transactions are part of this total, so the amount reflects the current realised sales pipeline.\n\n**Why it matters:** This number shows the actual revenue that has been recognised from orders that are either completed or still in progress, giving a realistic view of cash\u2011flow potential.",
+      "check_status": "verified",
+      "check_issues": [],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 1818,
+          "completion_tokens": 81,
+          "seconds": 1.01
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 644,
+          "completion_tokens": 187,
+          "seconds": 0.92
+        }
+      ]
     },
     {
       "id": 9,
@@ -176,13 +312,31 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 1.56,
+      "seconds": 1.75,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "d = df[df['Discount'] > 0.4]\nloss_count = (d['Profit'] < 0).sum()\ntotal = len(d)\nresult = (loss_count / total * 100).round(2)",
       "result_preview": "| value |\n| --- |\n| 85.48 |",
-      "answer": "**85.48% of orders with a discount above\u202f40% incurred a loss.**  \n- The calculated loss rate is **85.48** percent.  \n- This means **85.48** out of every 100 high\u2011discount orders were unprofitable.  \n- Consequently, **85.48** percent reflects a very high risk level for deep\u2011discount sales.  \n\n**Why it matters:** Such a high loss percentage signals that discounts over 40% are likely eroding profitability and need tighter control."
+      "answer": "**85.48\u202f% of orders with a discount above\u202f40\u202f% made a loss.**  \n- This figure represents the proportion of those high\u2011discount orders whose Profit column is negative.  \n- The computation used the full set of filtered rows (all orders meeting the discount condition) without additional date or status limits.  \n- No other metrics (such as revenue or quantity) are included in this loss\u2011rate calculation.  \n\n**Why it matters:** A loss on more than four\u2011fifths of heavily discounted orders signals that the discount level is eroding profitability, indicating a need to reassess pricing or cost controls.\n\n_Some statements were removed because they could not be checked against the result table._",
+      "check_status": "trimmed",
+      "check_issues": [
+        "0.4"
+      ],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 2844,
+          "completion_tokens": 127,
+          "seconds": 0.75
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 663,
+          "completion_tokens": 223,
+          "seconds": 0.92
+        }
+      ]
     },
     {
       "id": 10,
@@ -196,18 +350,34 @@
       },
       "accuracy": 1,
       "completeness": 2,
-      "format": 1,
-      "seconds": 1.68,
+      "format": 2,
+      "seconds": 2.47,
       "attempts": 1,
       "retried": false,
       "error": null,
-      "code": "d = df[df['Year'] == 2024]\ng = d.groupby('Region', observed=True)['Profit'].sum().round(2)\nresult = g.sort_values(ascending=False)",
+      "code": "d = df[df['Year'] == 2024]\ng = d.groupby('Region', observed=True)['Profit'].sum()\nresult = g.sort_values(ascending=False).round(2)",
       "result_preview": "| Region | Profit |\n| --- | --- |\n| Asia | 90,236.94 |\n| Middle East | 84,675.82 |\n| Europe | 73,210.17 |\n| North America | 59,603.64 |",
-      "answer": "**Asia leads with the highest profit in 2024.**  \n- Asia profit: **90,236.94**  \n- Middle East profit: **84,675.82** (about **6%** lower than Asia)  \n- Europe profit: **73,210.17**  \n- North America profit: **59,603.64**  \n\n**Why it matters:** It highlights the region that should be prioritized for revenue\u2011driving strategies this year.",
+      "answer": "**Asia is the highest\u2011profit region in 2024, delivering 90,236.94 in Profit.**  \n- The result shows the total Profit for each of the 4 regions in 2024, with Asia leading at 90,236.94.  \n- The runner\u2011up, Middle East, contributed 84,675.82, leaving a gap of 5,561.12 between the top two regions.  \n- Europe posted 73,210.17, while the bottom region, North America, recorded 59,603.64.  \n- The combined Profit of all four regions equals 307,726.57, and the top\u20113 regions (Asia, Middle East, Europe) account for 80.6% of that total.  \n\n**Why it matters:** Knowing that Asia generates the most profit in 2024 helps prioritize resources and strategic initiatives toward the market that drives the largest share of earnings, while the sizable gap to the next region highlights a competitive advantage.",
+      "check_status": "verified",
+      "check_issues": [],
+      "llm_calls": [
+        {
+          "step": "codegen",
+          "prompt_tokens": 2075,
+          "completion_tokens": 103,
+          "seconds": 1.38
+        },
+        {
+          "step": "answer",
+          "prompt_tokens": 851,
+          "completion_tokens": 287,
+          "seconds": 1.07
+        }
+      ],
       "setup": {
         "question": "Which region has the highest total profit?",
         "accuracy": 1,
-        "seconds": 1.25,
+        "seconds": 2.32,
         "error": null
       }
     }
@@ -215,8 +385,8 @@
   "totals": {
     "accuracy": 10,
     "completeness": 20,
-    "format": 14,
+    "format": 20,
     "n": 10,
-    "median_seconds": 1.57
+    "median_seconds": 1.84
   }
 }

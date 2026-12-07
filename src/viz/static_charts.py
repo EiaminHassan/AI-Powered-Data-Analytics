@@ -22,7 +22,7 @@ from matplotlib.axes import Axes  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.ticker import FuncFormatter, MaxNLocator  # noqa: E402
 
-from src.llm.formatting import format_value  # noqa: E402
+from src.llm.formatting import format_table  # noqa: E402
 from src.viz.auto_chart import ChartSpec, chart_frame, normalise_result, scalar_value, unit_of  # noqa: E402
 from src.viz.chart_text import format_number  # noqa: E402
 from src.viz.theme import (  # noqa: E402
@@ -128,7 +128,7 @@ def _table(fig: Figure, result: Any) -> None:
     fig.set_size_inches(CHART_SIZE[0], 0.9 + 0.28 * (len(shown) + 1))
     ax = fig.add_subplot()
     ax.axis("off")
-    cells = [[format_value(v) for v in row] for row in shown.itertuples(index=False)]
+    cells = format_table(shown)
     cells = cells or [["(no rows)"] * shown.shape[1]]
     cut = len(data) > TABLE_ROWS
     table = ax.table(cellText=cells, colLabels=[label(str(c)) for c in shown.columns], cellLoc="left",

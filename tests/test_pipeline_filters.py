@@ -41,7 +41,8 @@ def test_prompt_contains_filter_description(clean: pd.DataFrame, schema: Dataset
     """The code-generation prompt names the filters, says not to re-apply them and says df is realised only."""
     state = FilterState(regions=["Europe"])
     df = prepare_dataframe_for_llm(apply_filters(clean, state))
-    client = FakeClient([_code_json(REALISED_CODE), ANSWER + "\nCaption: Europe only."])
+    europe = "**Europe is the only region in scope.**\n- Europe: 939,584.46\nCaption: Europe only."
+    client = FakeClient([_code_json(REALISED_CODE), europe])
     out = run_question("Which country has the highest revenue?", df, schema, client, scope=_scope(state, df))
     system = client.calls[0]["messages"][0]["content"]
     assert "The data you are given is already filtered to: Region: Europe · realised orders" in system

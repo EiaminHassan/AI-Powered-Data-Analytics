@@ -84,9 +84,10 @@ def test_retry_messages(schema: DatasetSchema) -> None:
 
 
 def test_answer_messages() -> None:
-    """Answer messages include question, code, table and the no-invented-numbers rule."""
+    """Answer messages include question, code, table and the no-computed-numbers rule."""
     messages = build_answer_messages("Top region?", "result = 1", "| a |\n| --- |\n| 1 |", 1)
-    assert "Never invent" in messages[0]["content"] and "5%" in messages[0]["content"]
+    assert "Never compute percentages, gaps, shares or totals yourself" in messages[0]["content"]
+    assert "5%" in messages[0]["content"]
     assert "Top region?" in messages[1]["content"] and "| a |" in messages[1]["content"]
 
 
@@ -97,7 +98,9 @@ def test_rounding_and_top_rows_rules(system_prompt: str) -> None:
 
 
 def test_answer_bullet_and_gap_rules() -> None:
-    """Answer rules: at least 3 numeric bullets; state the % gap, 'small' only under 5%."""
+    """Answer rules: 3-5 bullets and 80+ words without new numbers; numbers only from table/FACTS; 'small' < 5%."""
     system = build_answer_messages("Q?", "result = 1", "| a |\n| --- |\n| 1 |", 1)[0]["content"]
-    assert "Use at least 3 bullets, each containing a number from the table." in system
-    assert "When comparing the top two values, state the % gap; call a difference small only if it is under 5%." in system
+    assert "Always write 3 to 5 bullets and at least 80 words." in system
+    assert "without adding numbers" in system
+    assert "Call a difference small only if FACTS show a gap under 5%." in system
+    assert "never name a region, country, category, segment, month or other entity" in system

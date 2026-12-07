@@ -18,6 +18,7 @@ import streamlit as st
 from src.export.docx_report import build_docx
 from src.export.pdf_report import build_pdf
 from src.export.report_content import ModelInfo, build_report_content, filters_summary
+from src.llm.formatting import streamlit_number_formats
 from src.llm.memory import Turn
 from src.ui.state import load_raw_data
 from src.viz.auto_chart import allowed_overrides, build_figure, normalise_result, scalar_value, spec_for
@@ -75,6 +76,27 @@ def _report_bytes(turns: Sequence[Turn], kinds: dict[int, str], settings: ModelI
     return build_pdf(content) if fmt == "pdf" else build_docx(content)
 
 
+def dataframe_column_config(df: pd.DataFrame) -> dict[str, Any]:
+    """st.dataframe column_config so in-app tables match the reports (Year "2024", money "981,620.66").
+
+    Args:
+        df: The table to show.
+
+    Returns:
+        {column: st.column_config.NumberColumn(format=...)} for every numeric column.
+    """
+    return {name: st.column_config.NumberColumn(format=fmt) for name, fmt in streamlit_number_formats(df).items()}
+
+
+def show_dataframe(df: pd.DataFrame) -> None:
+    """Show a result table with the shared number formats and no index.
+
+    Args:
+        df: The table to show.
+    """
+    st.dataframe(df, hide_index=True, column_config=dataframe_column_config(df))
+
+
 def _chart_bytes(turn: Turn, kind: str, fmt: str) -> bytes:
     """Static PNG or SVG of a turn's chart in the chosen kind, with its caption."""
     spec = spec_for(turn.result, kind)
@@ -102,7 +124,7 @@ def render_chart_area(entry: dict[str, Any]) -> str:
         st.metric(label(column) if column else "Result",
                   format_number(scalar_value(normalise_result(turn.result)), column))
     elif kind == "table":
-        st.dataframe(turn.result, hide_index=True)
+        show_dataframe(turn.result)
     else:
         st.plotly_chart(build_figure(turn.result, spec), width="stretch", key=f"chart_{entry['id']}_{kind}")
     if turn.caption:

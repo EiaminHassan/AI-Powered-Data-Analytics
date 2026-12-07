@@ -2,7 +2,8 @@
 
 The schema lists every column with its dtype, role, plain-English description,
 cardinality, null count, deterministic sample values and (for numeric and datetime
-columns) the observed range, plus the business rules the LLM must follow.
+columns) the observed range, the full value list of low-cardinality categorical columns (used to
+check entity names in answers), plus the business rules the LLM must follow.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from src.data.loader import CATEGORICAL_COLUMNS, DATE_COLUMNS
 DATASET_NAME = "Global E-Commerce Sales"
 IDENTIFIER_COLUMNS: tuple[str, ...] = ("Order_ID", "Customer_ID")
 MAX_SAMPLES = 5
+MAX_LISTED_VALUES = 20  # categorical columns with at most this many values list all of them (entity checks)
 
 COLUMN_DESCRIPTIONS: dict[str, str] = {
     "Order_ID": "Unique order identifier, e.g. ORD-000001. One row per order.",
@@ -81,6 +83,7 @@ class ColumnInfo:
     samples: list[str] = field(default_factory=list)
     min: str | None = None
     max: str | None = None
+    values: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -142,6 +145,19 @@ def _samples(series: pd.Series) -> list[str]:
     return [value for value, _ in ordered[:MAX_SAMPLES]]
 
 
+def _all_values(series: pd.Series) -> list[str]:
+    """Every distinct value, sorted, when there are at most MAX_LISTED_VALUES (else an empty list).
+
+    Args:
+        series: A categorical column.
+
+    Returns:
+        The sorted distinct values as text, or [] for high-cardinality columns.
+    """
+    values = sorted({_to_text(v) for v in series.dropna().unique()})
+    return values if len(values) <= MAX_LISTED_VALUES else []
+
+
 def build_column_info(df: pd.DataFrame, name: str) -> ColumnInfo:
     """Summarise a single column.
 
@@ -165,6 +181,7 @@ def build_column_info(df: pd.DataFrame, name: str) -> ColumnInfo:
         samples=_samples(series),
         min=_to_text(series.min()) if has_range else None,
         max=_to_text(series.max()) if has_range else None,
+        values=_all_values(series) if role == "categorical" else [],
     )
 
 

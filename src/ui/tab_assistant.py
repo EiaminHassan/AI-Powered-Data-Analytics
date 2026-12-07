@@ -17,10 +17,13 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from src.llm.answer_step import calls_summary
 from src.llm.insights import InsightResult, run_insight
 from src.llm.memory import Turn, turn_from_result
 from src.llm.pipeline import DataScope, PipelineResult, prepare_dataframe_for_llm, run_question
-from src.ui.assistant_widgets import render_chart_area, render_conversation_export, render_export_buttons, timestamp
+from src.ui.assistant_widgets import (
+    render_chart_area, render_conversation_export, render_export_buttons, show_dataframe, timestamp,
+)
 from src.ui.filters import FilterState, describe_filters
 from src.ui.state import get_chat_history, get_client, get_memory, load_app_data, reset_conversation
 
@@ -89,7 +92,9 @@ def _question_entry(out: PipelineResult | None, elapsed: float, error: str | Non
     if out is not None:
         entry.update({"markdown": out.answer_markdown, "error": out.error, "code": out.code, "result": out.result,
                       "attempts": out.attempts, "retried": out.retried, "caption_source": out.caption_source,
-                      "chart_reason": out.chart_spec.reason if out.chart_spec else ""})
+                      "chart_reason": out.chart_spec.reason if out.chart_spec else "",
+                      "check_status": out.check_status, "check_issues": out.check_issues,
+                      "llm_calls": out.llm_calls})
     return entry
 
 
@@ -108,6 +113,19 @@ def _insight_entry(out: InsightResult | None, elapsed: float, error: str | None)
         return {"role": "assistant", "kind": "insight", "error": error, "elapsed": elapsed}
     return {"role": "assistant", "kind": "insight", "markdown": out.markdown, "error": out.error,
             "tables": out.tables, "elapsed": elapsed}
+
+
+def _render_check(entry: dict[str, Any]) -> None:
+    """Show the narrative check status, the items the first answer could not support, and the LLM calls.
+
+    Args:
+        entry: A question entry.
+    """
+    issues = entry.get("check_issues") or []
+    flagged = f" (first answer had unsupported: {', '.join(issues)})" if issues else ""
+    st.caption(f"Narrative check: {entry.get('check_status') or '-'}{flagged}")
+    if entry.get("llm_calls"):
+        st.caption(f"LLM calls: {calls_summary(entry['llm_calls'])}")
 
 
 def _render_entry(entry: dict[str, Any]) -> None:
@@ -134,15 +152,16 @@ def _render_entry(entry: dict[str, Any]) -> None:
             with st.expander("Code and data"):
                 st.code(entry["code"], language="python")
                 if entry.get("result") is not None:
-                    st.dataframe(entry["result"], hide_index=True)
+                    show_dataframe(entry["result"])
                 st.caption(f"Attempts: {entry['attempts']} | retried: {'yes' if entry['retried'] else 'no'} | "
                            f"caption source: {entry.get('caption_source') or '-'} | "
                            f"chart: {entry.get('chart_reason') or '-'}")
+                _render_check(entry)
         elif entry["kind"] == "insight" and entry.get("tables"):
             with st.expander("Tables used for this report"):
                 for name, table in entry["tables"].items():
                     st.markdown(f"**{name}**")
-                    st.dataframe(table, hide_index=True)
+                    show_dataframe(table)
 
 
 def _handle_question(question: str, filtered: pd.DataFrame, filters: FilterState) -> None:

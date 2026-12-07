@@ -15,7 +15,14 @@ from src.viz.theme import ACCENT, COUNT_FMT, MONEY_FMT, color_map_for, label, sh
 
 
 def hover_format(column: str | None) -> str:
-    """d3 hover format for a column: money and other floats 2 dp with separators, percent 1 dp + "%"."""
+    """d3 hover format for a column: money and other floats 2 dp with separators, percent 1 dp + "%".
+
+    Args:
+        column: Column name (its unit decides the format), or None.
+
+    Returns:
+        The format suffix for a hovertemplate value, e.g. ":,.2f}" or ":.1f}%".
+    """
     unit = unit_of(column)
     return {"percent": ":.1f}%", "count": COUNT_FMT + "}"}.get(unit, MONEY_FMT + "}")
 
