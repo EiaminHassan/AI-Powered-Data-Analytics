@@ -3,7 +3,8 @@
 find_unsupported() extracts every number (with its % or currency marker) and every entity name (Region, Country,
 Category, Sub_Category, Customer_Segment and Order_Status values from schema.json, plus month names) and compares
 them with a GroundingContext built once per answer from the result, the computed facts, the question and the
-active filters. src.llm.facts.verify_narrative is the public entry point; src.llm.narrative_trim uses the
+active filters. A year (2021-2024) or month name is supported only when it appears in one of those (never carried
+over from an earlier turn). src.llm.facts.verify_narrative is the public entry point; src.llm.narrative_trim uses the
 same check line by line.
 """
 
@@ -26,12 +27,14 @@ AMBIGUOUS_WORDS = frozenset({"New", "Regular"})  # segment names that are also o
 STATUS_WORDS = ("Delivered", "Processing", "Cancelled", "Returned")
 FULL_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                "November", "December")
-ALWAYS_OK_YEARS = range(2021, 2025)
+DATASET_YEARS = range(2021, 2025)
 SMALL_COUNT_MAX = 31  # bare integers up to this (no %, currency or decimals) are counting words ("top 3", "12 months")
 NUMBER_RE = re.compile(
     r"(?<![\w.])(?P<cur>\$|USD\s?)?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w])"
     r"(?P<pct>\s?%|\s?percent\b)?")
 YEAR_MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")
+# a dataset year as a token: not part of a longer number and not a non-integer such as 2024.87 ("2024.0" counts)
+YEAR_RE = re.compile(r"(?<![\d.,])(202[1-4])(?!\d)(?!\.\d*[1-9])")
 
 
 @dataclass
@@ -104,12 +107,24 @@ def _number_targets(data: pd.DataFrame, texts: list[str]) -> list[float]:
     return values + [float(len(data))]
 
 
-def _number_ok(match: re.Match[str], targets: list[float]) -> bool:
-    """True when a narrative number matches a target after rounding to the shown precision."""
+def _years_in(text: str, data: pd.DataFrame) -> set[int]:
+    """Dataset years (2021-2024) written in text or held by datetime columns of a result."""
+    years = {int(y) for y in YEAR_RE.findall(text)}
+    for name in data.columns:
+        if pd.api.types.is_datetime64_any_dtype(data[name]):
+            years.update(int(y) for y in data[name].dropna().dt.year.unique() if y in DATASET_YEARS)
+    return years
+
+
+def _number_ok(match: re.Match[str], targets: list[float], years: set[int]) -> bool:
+    """True when a narrative number matches a target after rounding to the shown precision.
+
+    A bare dataset year (2021-2024) is accepted only when it is in `years` (question, filters, result or facts).
+    """
     raw = match.group("num").replace(",", "")
     number, decimals = abs(float(raw)), len(raw.split(".")[1]) if "." in raw else 0
     bare = not match.group("cur") and not match.group("pct") and decimals == 0
-    if bare and (number <= SMALL_COUNT_MAX or int(number) in ALWAYS_OK_YEARS):
+    if bare and (number <= SMALL_COUNT_MAX or (int(number) in DATASET_YEARS and int(number) in years)):
         return True
     tolerance = 0.5 * 10 ** -decimals + 1e-9
     candidates = targets + ([t * 100 for t in targets if t <= 1] if match.group("pct") else [])
@@ -132,12 +147,14 @@ def _entities_in(text: str) -> list[str]:
 
 @dataclass
 class GroundingContext:
-    """What a narrative may use: number targets, allowed text (question, filters, result) and result months."""
+    """What a narrative may use: number targets, allowed text (question, filters, result, facts) and the
+    months and years found in the question, filters, result or facts."""
 
     targets: list[float]
     allowed_text: str
     months: set[int]
     allow_statuses: bool
+    years: set[int] = field(default_factory=set)
 
 
 def grounding_context(result: Any, facts: list[str], question: str, filters_text: str = "") -> GroundingContext:
@@ -158,11 +175,13 @@ def grounding_context(result: Any, facts: list[str], question: str, filters_text
     cells = " | ".join(str(v) for v in pd.concat([data.astype(str), raw.astype(str)], axis=1).to_numpy().ravel())
     columns = " | ".join(str(c) for c in [*data.columns, *raw.columns])
     allowed = f"{question} | {filters_text} | {columns} | {cells} | {' | '.join(facts)}"
-    months = _months_in(data) | _months_in(raw) | {i for w in re.findall(r"[A-Za-z]+", f"{question} {filters_text}")
+    words = f"{question} {filters_text} {columns} {' '.join(facts)}"
+    months = _months_in(data) | _months_in(raw) | {i for w in re.findall(r"[A-Za-z]+", words)
                                                     if (i := month_index(w.capitalize()))}
+    years = _years_in(allowed, data) | _years_in("", raw)
     context = f"{question} {filters_text}".lower()
     return GroundingContext(_number_targets(data, [*facts, question]), allowed, months,
-                            "realised" in context or "status" in context)
+                            "realised" in context or "status" in context, years)
 
 
 def find_unsupported(text: str, ctx: GroundingContext) -> NarrativeCheck:
@@ -178,7 +197,7 @@ def find_unsupported(text: str, ctx: GroundingContext) -> NarrativeCheck:
     check = NarrativeCheck()
     for match in NUMBER_RE.finditer(text):
         shown = match.group(0).strip()
-        if not _number_ok(match, ctx.targets) and shown not in check.numbers:
+        if not _number_ok(match, ctx.targets, ctx.years) and shown not in check.numbers:
             check.numbers.append(shown)
     for name in _entities_in(text):
         month = month_index(name)

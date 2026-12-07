@@ -95,7 +95,7 @@ def test_accepts_correct_narratives(europe: pd.DataFrame, monthly: pd.DataFrame)
     md = ("**Italy leads Europe with 213,350.05 USD of realised revenue.**\n"
           "- France follows with $198,277.57, a gap of 15,072.48 (7.6%).\n"
           "- The top three (Italy, France, UK) hold 63.0% of the 5 countries' total of 939,584.46.\n"
-          "- Germany is lowest at 168,474.57 in 2024.\n"
+          "- Germany is lowest at 168,474.57.\n"
           "**Why it matters:** realised revenue in Europe is spread fairly evenly.")
     assert verify_narrative(md, europe, compute_facts(europe), EUROPE_Q, EUROPE_FILTERS).ok
     md2 = "**January 2024 was the strongest month at 177,286.44.**\n- February fell 43.1% to 100,817.08."
@@ -128,3 +128,35 @@ def test_trim_replaces_unsupported_headline(europe: pd.DataFrame) -> None:
     ctx = grounding_context(europe, compute_facts(europe), EUROPE_Q, EUROPE_FILTERS)
     out = trim_narrative("**North America leads.**\n- Italy: 213,350.05", ctx, "Italy has the highest Revenue.")
     assert out.splitlines()[0] == "**Italy has the highest Revenue.**"
+
+
+def test_year_carried_over_from_earlier_turn_is_flagged(europe: pd.DataFrame) -> None:
+    """The reported bug: Europe/all-years follow-up after "monthly revenue for 2024" must not mention 2024."""
+    md = ("**Italy has the highest revenue in Europe at 213,350.05.**\n"
+          "- The analysis considered all months of 2024.")
+    check = verify_narrative(md, europe, compute_facts(europe), EUROPE_Q, EUROPE_FILTERS)
+    assert check.numbers == ["2024"] and check.entities == []
+
+
+def test_year_allowed_from_question_filters_result_or_facts(europe: pd.DataFrame, monthly: pd.DataFrame) -> None:
+    """A year passes when the question, the active filters, the result or the facts contain it."""
+    md = "**Italy led Europe in 2023 with 213,350.05.**"
+    assert verify_narrative(md, europe, compute_facts(europe), "Top country in 2023?", EUROPE_FILTERS).ok
+    assert verify_narrative(md, europe, compute_facts(europe), EUROPE_Q, "Region: Europe · Year: 2023").ok
+    assert not verify_narrative(md, europe, compute_facts(europe), EUROPE_Q, EUROPE_FILTERS).ok
+    md24 = "**Revenue in 2024 peaked in January at 177,286.44.**"
+    facts = compute_facts(monthly)
+    assert verify_narrative(md24, monthly, facts, MONTHLY_Q, DEFAULT_FILTERS).ok
+    assert verify_narrative(md24, monthly, facts, "Show monthly revenue", DEFAULT_FILTERS).ok  # Year column
+    yearly = pd.DataFrame({"Year": [2023, 2024], "Revenue": [1.5, 2.5]})
+    assert verify_narrative("**2024 beat 2023: 2.5 vs 1.5.**", yearly, compute_facts(yearly), "Revenue by year?").ok
+    assert verify_narrative("**2021 was weak.**", yearly, [], "Revenue by year?").numbers == ["2021"]
+    dates = pd.DataFrame({"Order_Date": pd.to_datetime(["2022-03-01"]), "Revenue": [5.0]})
+    assert verify_narrative("**March 2022 had 5.0.**", dates, [], "Latest order?").ok
+
+
+def test_year_inside_a_revenue_value_does_not_count(europe: pd.DataFrame) -> None:
+    """A revenue cell such as 2024.87 does not make the year 2024 allowed."""
+    table = pd.DataFrame({"Country": ["Italy"], "Revenue": [2024.87]})
+    check = verify_narrative("**Italy: 2024.87 in 2024.**", table, compute_facts(table), EUROPE_Q, EUROPE_FILTERS)
+    assert check.numbers == ["2024"]

@@ -220,6 +220,8 @@ NUMBERS: use ONLY numbers that appear in the result table or in FACTS, copied ex
 Never compute percentages, gaps, shares or totals yourself; if a fact you want is not listed, leave it out.
 NAMES: never name a region, country, category, segment, month or other entity that is not in the result
 table or the question.
+SCOPE: Describe the scope only from DATA SCOPE and the code of THIS question; do not carry over years, regions
+or other conditions from earlier turns unless the code applies them.
 Call a difference small only if FACTS show a gap under 5%.
 If the table has no numbers, give none. Do not show code.
 
@@ -258,7 +260,7 @@ def build_answer_messages(question: str, code: str, result_markdown: str, n_rows
         [system, user] chat messages.
     """
     context = f"Previous question (context only): {previous_question.strip()}\n" if previous_question else ""
-    scope = f"Data scope (filters already applied): {filters_text}\n" if filters_text else ""
+    scope = f"DATA SCOPE (filters already applied): {filters_text}\n" if filters_text else ""
     chart = f"Chart shown under your answer: {chart_description}\n\n" if chart_description else ""
     fact_lines = "\n".join(f"- {fact}" for fact in facts) if facts else "(none)"
     user = (

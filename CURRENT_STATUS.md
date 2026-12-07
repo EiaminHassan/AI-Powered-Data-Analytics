@@ -1,6 +1,6 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-07 (Phase 7 review fixes applied: grounded narrative, number formatting, Ollama timing, nits — awaiting verification)
+Last updated: 2026-12-07 (Phase 7 narrative year-scope fix applied; pytest passes; Groq benchmark not run — no key)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
@@ -419,6 +419,31 @@ Changed:
   doubles the answer step. Run-to-run variation is large on this machine (5.9 GB RAM, ~300 MB free with the 2.4 GB model
   mmapped). The Europe answer (before) also showed the old bug: "top three ... 77.1%" (real 63.0%).
 
+### Phase 7 narrative year-scope fix (2026-12-07)
+Bug: after "Show monthly revenue for 2024", the follow-up "Which country has the highest revenue?" (Region = Europe, all
+years) was answered with "The analysis considered all months of 2024" although the code used all years; the check let any
+year 2021-2024 through.
+- `src/llm/grounding.py`: removed the blanket year allowance (`ALWAYS_OK_YEARS` -> `DATASET_YEARS`). A bare year 2021-2024
+  is accepted only when it appears in the current question, the active filters, the result (cell values, column names,
+  datetime columns) or the facts (`GroundingContext.years`, `_years_in`). A year inside a non-integer value (e.g. 2024.87)
+  does not count. Month names are now also accepted from the facts and result column names (question, filters and result
+  values as before). A bare number that rounds to a result value still passes as a number (unchanged).
+- `src/llm/prompts.py`: answer prompt rule "SCOPE: Describe the scope only from DATA SCOPE and the code of THIS question; do
+  not carry over years, regions or other conditions from earlier turns unless the code applies them." The answer prompt's
+  filter line is now labelled "DATA SCOPE (filters already applied): ..." to match the rule.
+- `src/llm/facts.py`: verify_narrative docstring updated.
+- Tests: `tests/test_facts.py` (+3: the Q3 narrative flags exactly "2024"; years allowed from question / filters / Year
+  column / dates, a year not in any of them flagged; a year inside 2024.87 does not count; the old
+  `test_accepts_correct_narratives` line "Germany is lowest ... in 2024" on the all-years Europe table encoded the bug
+  and was changed). New `tests/test_year_scope.py` (6, mocked LLM, real data): the Q3 case is corrected after one re-ask,
+  or trimmed (headline kept, note added) when the re-ask repeats 2024; the answer prompt carries the rule; benchmark Q3,
+  Q7 and Q10b (the questions naming a year) with answers using their own year are "verified" with no re-ask.
+
+### Phase 7 narrative year-scope checks run on 2026-12-07
+- `pytest -q` -> `367 passed, 1 skipped` (358 before + 9 new).
+- `python -m scripts.run_benchmark --provider groq` -> `Skipping groq: GROQ_API_KEY is not set.` (no key in `.env` or the
+  shell). Benchmark v4 vs v3 (10/10, 20/20, 20/20) is **UNVERIFIED**; `benchmarks/results*.{md,json}` are unchanged.
+
 ### Phase 7 known issues (after review fixes)
 - The check covers numbers and entity names, not meaning: the 3B model can still write a wrong sentence without new numbers
   (e.g. an earlier run said "Revenue is calculated as Revenue minus Cost"; the worked example was changed to stop that, but
@@ -617,4 +642,6 @@ Phase 1 checks run on 2026-12-05:
 4. Owner verifies the Phase 7 review fixes (grounded narrative, "Code and data" check/LLM-call lines, Table override showing
    981,620.66 and Year 2024, PDF/Word tables), reviews the benchmark v3 and Ollama timing tables, and commits
    (including `benchmarks/history/v2/`). Owner decision: OLLAMA_KEEP_ALIVE for local demos.
-5. Phase 8: Advanced features — Compare (D5) and Data Story (D6) (NOT STARTED).
+5. Owner sets GROQ_API_KEY and runs `python -m scripts.run_benchmark --provider groq` to verify the year-scope fix
+   against v3 (10/10, 20/20, 20/20); then reviews and commits the fix.
+6. Phase 8: Advanced features — Compare (D5) and Data Story (D6) (NOT STARTED).

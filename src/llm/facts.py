@@ -139,9 +139,10 @@ def verify_narrative(md: str, result: Any, facts: list[str], question: str, filt
     """Check that every number and dataset entity in a narrative is supported.
 
     A number is supported when it matches (after rounding to its shown precision) a value in the result, a number
-    in a fact or in the question; years 2021-2024 and small bare counts are always accepted. An entity (Region,
-    Country, Category, Sub_Category, Segment, Status or month name) is supported when it appears in the result,
-    the question or the active filters.
+    in a fact or in the question; small bare counts are always accepted. A year (2021-2024) is supported only when
+    it appears in the question, the active filters, the result (values or column names) or the facts. An entity
+    (Region, Country, Category, Sub_Category, Segment or Status) is supported when it appears in the result, the
+    question or the active filters; a month name also when it appears in the facts.
 
     Args:
         md: The Markdown narrative (without the caption line).
