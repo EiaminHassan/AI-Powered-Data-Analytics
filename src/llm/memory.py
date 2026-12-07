@@ -2,13 +2,17 @@
 
 Each turn keeps the question, the generated code, a small Markdown preview of the result
 and the answer. to_messages() turns them into compact chat messages so follow-up
-questions ("and in 2024 only?") can reuse the earlier logic.
+questions ("and in 2024 only?") can reuse the earlier logic. Turns also keep the filters
+that were active, the full result, the auto chart spec and the caption, so exports can
+rebuild each answer exactly as it was produced.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+import pandas as pd
 
 from src.llm.formatting import dataframe_to_markdown
 
@@ -28,6 +32,12 @@ class Turn:
     code: str
     result_preview: str
     answer: str
+    filters_text: str = ""
+    caption: str = ""
+    caption_source: str = ""
+    chart_spec: Any = field(default=None, compare=False)
+    result: pd.DataFrame | None = field(default=None, compare=False, repr=False)
+    n_rows_in_scope: int | None = None
 
 
 def _truncate(text: str, limit: int) -> str:
@@ -83,6 +93,11 @@ class ConversationMemory:
         """The most recent question, or None when empty."""
         return self._turns[-1].question if self._turns else None
 
+    @property
+    def last_filters(self) -> str | None:
+        """The filter description of the most recent turn, or None when empty."""
+        return self._turns[-1].filters_text if self._turns else None
+
     def to_messages(self) -> list[dict[str, str]]:
         """Render the turns as chat messages: one user and one assistant message per turn.
 
@@ -92,8 +107,9 @@ class ConversationMemory:
         """
         messages: list[dict[str, str]] = []
         for turn in self._turns:
+            filters = f"Filters: {turn.filters_text}\n" if turn.filters_text else ""
             assistant = (
-                f"Code:\n{turn.code}\n\n"
+                f"{filters}Code:\n{turn.code}\n\n"
                 f"Result (preview):\n{turn.result_preview}\n\n"
                 f"Answer: {_truncate(turn.answer, ANSWER_CHARS_IN_CONTEXT)}"
             )
@@ -114,4 +130,6 @@ def turn_from_result(out: "PipelineResult") -> Turn | None:
     if out.error or out.result is None or not out.answer_markdown:
         return None
     preview = dataframe_to_markdown(out.result, max_rows=PREVIEW_ROWS)
-    return Turn(question=out.question, code=out.code, result_preview=preview, answer=out.answer_markdown)
+    return Turn(question=out.question, code=out.code, result_preview=preview, answer=out.answer_markdown,
+                filters_text=out.filters_text, caption=out.caption or "", caption_source=out.caption_source,
+                chart_spec=out.chart_spec, result=out.result, n_rows_in_scope=out.n_rows_in_scope)

@@ -3,7 +3,12 @@
 Phase 1: the LLM returns JSON {columns_used, code, explanation} (json_mode).
 Phase 2: the code is validated and executed in the sandbox; on bad JSON, unsafe code or an
          execution error the LLM gets exactly one retry with the error message.
-Phase 3: the LLM writes a Markdown answer using only numbers from the result table.
+Phase 3: the auto chart is chosen from the result (no LLM); the LLM writes a Markdown answer using only
+         numbers from the result table and ends it with a "Caption:" line about that chart. The caption is
+         split off; when it is missing, too long or quotes no number from the result, a deterministic
+         caption is built from the data (caption_source "fallback").
+An optional DataScope tells the LLM which sidebar filters are already applied; an empty frame is
+answered with NO_MATCH_MESSAGE without calling the LLM.
 Expected failures never raise: they are reported in PipelineResult.error.
 """
 
@@ -18,10 +23,12 @@ from typing import TYPE_CHECKING, Any, Protocol
 import pandas as pd
 
 from src.data.schema import DatasetSchema
-from src.llm.formatting import dataframe_to_markdown, normalize_markdown
+from src.llm.formatting import caption_matches_result, dataframe_to_markdown, normalize_markdown, parse_caption
 from src.llm.llm_client import LLMError, LLMResponse
-from src.llm.prompts import build_answer_messages, build_codegen_messages, build_retry_messages
+from src.llm.prompts import DataScope, build_answer_messages, build_codegen_messages, build_retry_messages
 from src.llm.sandbox import SandboxExecutionError, SandboxTimeoutError, UnsafeCodeError, execute_code
+from src.viz.auto_chart import ChartSpec, choose_chart
+from src.viz.chart_text import describe_chart, fallback_caption
 
 if TYPE_CHECKING:
     from src.llm.memory import ConversationMemory
@@ -32,6 +39,8 @@ CODEGEN_MAX_TOKENS = 700
 ANSWER_MAX_TOKENS = 700
 MAX_ATTEMPTS = 2
 LLM_ONLY_COLUMNS_TO_DROP: tuple[str, ...] = ("Formula_OK", "Is_Outlier")
+NO_MATCH_MESSAGE = "No orders match the current filters."
+CAPTION_MAX_WORDS = 40
 
 
 class ChatClient(Protocol):
@@ -75,6 +84,11 @@ class PipelineResult:
     timings: dict[str, float] = field(default_factory=dict)
     provider: str = ""
     model: str = ""
+    chart_spec: ChartSpec | None = None
+    caption: str | None = None
+    caption_source: str = ""
+    filters_text: str = ""
+    n_rows_in_scope: int | None = None
 
 
 def _strip_fences(text: str) -> str:
@@ -149,7 +163,8 @@ def _add_time(out: PipelineResult, phase: str, start: float) -> None:
 
 
 def _generate_and_run(question: str, df: pd.DataFrame, schema: DatasetSchema, client: ChatClient,
-                      out: PipelineResult, history: list[dict[str, str]] | None = None) -> None:
+                      out: PipelineResult, history: list[dict[str, str]] | None = None,
+                      scope: DataScope | None = None, filters_changed: bool = False) -> None:
     """Phases 1 and 2 with one retry; fills out.code/columns/result or out.error.
 
     Args:
@@ -159,11 +174,13 @@ def _generate_and_run(question: str, df: pd.DataFrame, schema: DatasetSchema, cl
         client: LLM client.
         out: Result being built (mutated).
         history: Earlier turns as chat messages, or None.
+        scope: Filters already applied to df, or None.
+        filters_changed: The filters differ from the previous turn's.
 
     Raises:
         LLMError: Propagated to run_question, which turns it into out.error.
     """
-    messages = build_codegen_messages(question, schema, history)
+    messages = build_codegen_messages(question, schema, history, scope=scope, filters_changed=filters_changed)
     for attempt in range(1, MAX_ATTEMPTS + 1):
         out.attempts = attempt
         start = time.perf_counter()
@@ -190,8 +207,68 @@ def _generate_and_run(question: str, df: pd.DataFrame, schema: DatasetSchema, cl
             out.error = f"Sorry, I could not produce working analysis code for this question after a retry. ({exc})"
 
 
+def _choose_chart_safely(result: pd.DataFrame) -> ChartSpec:
+    """Run the chart rules; an unexpected error falls back to a table so the answer is never lost.
+
+    Args:
+        result: The sandbox result.
+
+    Returns:
+        The auto ChartSpec, or a "table" spec when the rules raised.
+    """
+    try:
+        return choose_chart(result)
+    except Exception:  # noqa: BLE001 - chart choice must never break an answer
+        logger.exception("chart selection failed; showing a table")
+        return ChartSpec("table", reason="Table: the chart could not be chosen")
+
+
+def _set_caption(out: PipelineResult, caption: str | None) -> None:
+    """Keep the LLM caption when present, short enough and quoting a result number; else build the data fallback.
+
+    Args:
+        out: Result with .result and .chart_spec set (mutated).
+        caption: Caption parsed from the answer, or None.
+    """
+    if caption and len(caption.split()) <= CAPTION_MAX_WORDS and caption_matches_result(caption, out.result):
+        out.caption, out.caption_source = caption, "llm"
+        return
+    try:
+        out.caption = fallback_caption(out.result, out.chart_spec)
+    except Exception:  # noqa: BLE001 - a caption must never break an answer
+        logger.exception("fallback caption failed")
+        out.caption = f"The result has {len(out.result):,} rows."
+    out.caption_source = "fallback"
+
+
+def _answer(question: str, out: PipelineResult, client: ChatClient, previous_question: str | None,
+            scope: DataScope | None) -> None:
+    """Phase 3: choose the chart, ask for the Markdown answer with a caption line, split off the caption.
+
+    Args:
+        question: User question.
+        out: Result with .result set (mutated).
+        client: LLM client.
+        previous_question: Previous question for follow-up context, or None.
+        scope: Filters already applied to df, or None.
+
+    Raises:
+        LLMError: Propagated to run_question.
+    """
+    start = time.perf_counter()
+    out.chart_spec = _choose_chart_safely(out.result)
+    messages = build_answer_messages(question, out.code, dataframe_to_markdown(out.result), len(out.result),
+                                     previous_question, chart_description=describe_chart(out.result, out.chart_spec),
+                                     filters_text=scope.description if scope else None)
+    reply = client.chat(messages, max_tokens=ANSWER_MAX_TOKENS)
+    body, caption = parse_caption(reply.text.strip())
+    out.answer_markdown = normalize_markdown(body)
+    _set_caption(out, caption)
+    _add_time(out, "answer", start)
+
+
 def run_question(question: str, df: pd.DataFrame, schema: DatasetSchema, client: ChatClient,
-                 history: ConversationMemory | None = None) -> PipelineResult:
+                 history: ConversationMemory | None = None, scope: DataScope | None = None) -> PipelineResult:
     """Answer a plain-English question about the DataFrame.
 
     Args:
@@ -200,23 +277,25 @@ def run_question(question: str, df: pd.DataFrame, schema: DatasetSchema, client:
         schema: Dataset schema for the prompt.
         client: LLM client (LLMClient or a compatible fake).
         history: Conversation memory for follow-up questions; None (default) or empty means no context.
+        scope: The sidebar filters already applied to df (described to the LLM); None means no filter text.
 
     Returns:
         A PipelineResult; on failure .error holds a friendly message and earlier outputs are kept.
+        An empty df gives .error == NO_MATCH_MESSAGE and no LLM call.
     """
-    out = PipelineResult(question=question, provider=client.provider, model=client.model)
+    out = PipelineResult(question=question, provider=client.provider, model=client.model,
+                         filters_text=scope.description if scope else "", n_rows_in_scope=len(df))
+    if df.empty:
+        out.error = NO_MATCH_MESSAGE
+        return out
     history_messages = history.to_messages() if history is not None and len(history) else None
     previous_question = history.last_question if history_messages else None
+    filters_changed = bool(scope and history_messages and history.last_filters != scope.description)
     total_start = time.perf_counter()
     try:
-        _generate_and_run(question, df, schema, client, out, history_messages)
+        _generate_and_run(question, df, schema, client, out, history_messages, scope, filters_changed)
         if out.error is None and out.result is not None:
-            start = time.perf_counter()
-            messages = build_answer_messages(question, out.code, dataframe_to_markdown(out.result),
-                                             len(out.result), previous_question)
-            reply = client.chat(messages, max_tokens=ANSWER_MAX_TOKENS)
-            out.answer_markdown = normalize_markdown(reply.text.strip())
-            _add_time(out, "answer", start)
+            _answer(question, out, client, previous_question, scope)
     except LLMError as exc:
         out.error = exc.user_message
     _add_time(out, "total", total_start)

@@ -2,20 +2,26 @@
 
 The LLM work runs in a background thread; the Streamlit script thread polls it every 0.5 s and
 updates a placeholder ("Thinking... 7 s"). Streamlit functions are only called from the script thread.
+Questions run on the same filtered frame as the dashboard (sidebar filters, described to the LLM);
+each answer shows its auto chart with an override, its caption, its filters and download buttons.
 """
 
 from __future__ import annotations
 
 import threading
 import time
+import uuid
 from collections.abc import Callable
 from typing import Any
 
+import pandas as pd
 import streamlit as st
 
 from src.llm.insights import InsightResult, run_insight
-from src.llm.memory import turn_from_result
-from src.llm.pipeline import PipelineResult, run_question
+from src.llm.memory import Turn, turn_from_result
+from src.llm.pipeline import DataScope, PipelineResult, prepare_dataframe_for_llm, run_question
+from src.ui.assistant_widgets import render_chart_area, render_conversation_export, render_export_buttons, timestamp
+from src.ui.filters import FilterState, describe_filters
 from src.ui.state import get_chat_history, get_client, get_memory, load_app_data, reset_conversation
 
 POLL_SECONDS = 0.5
@@ -61,22 +67,30 @@ def run_with_timer(work: Callable[[], Any], placeholder: Any, label: str = "Thin
     return box.get("value"), round(time.perf_counter() - start, 1), box.get("error")
 
 
-def _question_entry(out: PipelineResult | None, elapsed: float, error: str | None) -> dict[str, Any]:
+def _question_entry(out: PipelineResult | None, elapsed: float, error: str | None, filters_text: str,
+                    turn: Turn | None) -> dict[str, Any]:
     """Turn a pipeline result into a chat-history entry.
 
     Args:
         out: Pipeline result (None after an unexpected exception).
         elapsed: Wall-clock seconds.
         error: Unexpected-exception message, if any.
+        filters_text: The filters the question ran with.
+        turn: The stored turn (chart, caption, exports), or None when the question failed.
 
     Returns:
         Entry dict for the chat history.
     """
-    if out is None:
-        return {"role": "assistant", "kind": "question", "error": error, "elapsed": elapsed}
-    return {"role": "assistant", "kind": "question", "markdown": out.answer_markdown, "error": out.error,
-            "code": out.code, "result": out.result, "attempts": out.attempts, "retried": out.retried,
-            "elapsed": elapsed}
+    history = get_chat_history()
+    entry: dict[str, Any] = {"role": "assistant", "kind": "question", "error": error, "elapsed": elapsed,
+                             "filters_text": filters_text, "turn": turn, "id": uuid.uuid4().hex[:12],
+                             "number": sum(1 for e in history if e.get("kind") == "question") + 1,
+                             "answered_at": timestamp()}
+    if out is not None:
+        entry.update({"markdown": out.answer_markdown, "error": out.error, "code": out.code, "result": out.result,
+                      "attempts": out.attempts, "retried": out.retried, "caption_source": out.caption_source,
+                      "chart_reason": out.chart_spec.reason if out.chart_spec else ""})
+    return entry
 
 
 def _insight_entry(out: InsightResult | None, elapsed: float, error: str | None) -> dict[str, Any]:
@@ -110,13 +124,20 @@ def _render_entry(entry: dict[str, Any]) -> None:
             st.error(entry["error"])
         if entry.get("markdown"):
             st.markdown(entry["markdown"])
+        if entry.get("turn") is not None:
+            kind = render_chart_area(entry)
+            render_export_buttons(entry, kind, get_client().settings)
+        if entry["kind"] == "question" and entry.get("filters_text"):
+            st.caption(f"Filters: {entry['filters_text']}")
         st.caption(f"Answered in {entry['elapsed']:.1f} s")
         if entry["kind"] == "question" and entry.get("code"):
             with st.expander("Code and data"):
                 st.code(entry["code"], language="python")
                 if entry.get("result") is not None:
                     st.dataframe(entry["result"], hide_index=True)
-                st.caption(f"Attempts: {entry['attempts']} | retried: {'yes' if entry['retried'] else 'no'}")
+                st.caption(f"Attempts: {entry['attempts']} | retried: {'yes' if entry['retried'] else 'no'} | "
+                           f"caption source: {entry.get('caption_source') or '-'} | "
+                           f"chart: {entry.get('chart_reason') or '-'}")
         elif entry["kind"] == "insight" and entry.get("tables"):
             with st.expander("Tables used for this report"):
                 for name, table in entry["tables"].items():
@@ -124,22 +145,29 @@ def _render_entry(entry: dict[str, Any]) -> None:
                     st.dataframe(table, hide_index=True)
 
 
-def _handle_question(question: str) -> None:
-    """Run one question with memory, store the outcome in the chat history and memory.
+def _handle_question(question: str, filtered: pd.DataFrame, filters: FilterState) -> None:
+    """Run one question on the filtered data with memory; store the outcome in the chat history and memory.
+
+    An empty filtered frame is answered by the pipeline with "No orders match the current filters."
+    without calling the LLM.
 
     Args:
         question: The user's question.
+        filtered: The sidebar-filtered dataset (same apply_filters as the dashboard).
+        filters: The sidebar selections (described to the LLM and stored with the turn).
     """
-    df, schema = load_app_data()
+    _, schema = load_app_data()
+    df = prepare_dataframe_for_llm(filtered)
+    scope = DataScope(describe_filters(filters), not filters.include_all_statuses, len(df))
     client, memory = get_client(), get_memory()
     history = get_chat_history()
     history.append({"role": "user", "content": question})
     _render_entry(history[-1])
     with st.chat_message("assistant"):
-        out, elapsed, error = run_with_timer(lambda: run_question(question, df, schema, client, history=memory),
-                                             st.empty())
-    history.append(_question_entry(out, elapsed, error))
+        out, elapsed, error = run_with_timer(
+            lambda: run_question(question, df, schema, client, history=memory, scope=scope), st.empty())
     turn = turn_from_result(out) if out is not None else None
+    history.append(_question_entry(out, elapsed, error, scope.description, turn))
     if turn is not None:
         memory.add(turn)
 
@@ -162,10 +190,16 @@ def _handle_preset(kind: str, label: str) -> None:
     history.append(_insight_entry(out, elapsed, error))
 
 
-def render_assistant_tab() -> None:
-    """Draw the AI Assistant tab: provider caption, reset, presets, chat history and input."""
+def render_assistant_tab(filtered: pd.DataFrame, filters: FilterState) -> None:
+    """Draw the AI Assistant tab: provider caption, reset, presets, chat history, exports and input.
+
+    Args:
+        filtered: The sidebar-filtered dataset used for questions.
+        filters: The sidebar selections.
+    """
     client, memory = get_client(), get_memory()
-    st.caption(f"LLM: {client.provider} / {client.model}")
+    st.caption(f"LLM: {client.provider} / {client.model} · Questions use the sidebar filters: "
+               f"{describe_filters(filters)} ({len(filtered):,} orders)")
     columns = st.columns([1, 1, 1, 1])
     if columns[0].button("Reset conversation", icon=":material/restart_alt:", width="stretch"):
         reset_conversation()
@@ -178,11 +212,12 @@ def render_assistant_tab() -> None:
     for entry in get_chat_history():
         _render_entry(entry)
 
+    render_conversation_export(memory.turns, client.settings)
     st.caption(f"Context: {len(memory)}/{memory.max_turns} previous turns")
     question = st.chat_input("Ask a question about the sales data, e.g. Which region has the highest profit?")
     if clicked is not None:
         _handle_preset(*clicked)
         st.rerun()
     elif question and question.strip():
-        _handle_question(question.strip())
+        _handle_question(question.strip(), filtered, filters)
         st.rerun()

@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-07 (Phase 6 verified PASS WITH MINOR ISSUES; polish fixes and final chart touch-up applied)
+Last updated: 2026-12-07 (Phase 7 built: AI-driven charts, filters in the assistant and exports — awaiting verification)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4); awaiting owner verification.
 
 ## Current phase
-Phase 6: Dashboard, filters and chart suite (Completed — verified PASS WITH MINOR ISSUES (2026-12-07)). Phase 7 not started.
+Phase 7: AI-driven charts and exports (Completed — awaiting verification, 2026-12-07). Phase 8 not started.
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -21,7 +21,7 @@ Phase 6: Dashboard, filters and chart suite (Completed — verified PASS WITH MI
 | 4 | LLM client, prompt design and safe text-to-code | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 5 | Insights, conversation memory and benchmark (M3) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 6 | Dashboard, filters and chart suite | Completed — verified PASS WITH MINOR ISSUES (2026-12-07) | PASS WITH MINOR ISSUES |
-| 7 | AI-driven charts and exports | Not started | - |
+| 7 | AI-driven charts and exports | Completed — awaiting verification (2026-12-07) | - |
 | 8 | Advanced features: Compare (D5) and Data Story (D6) | Not started | - |
 | 9 | Hardening, full testing and deployment (M4) | Not started | - |
 | 10 | Report, demo and submission (M5, M6) | Not started | - |
@@ -35,10 +35,14 @@ Phase 6: Dashboard, filters and chart suite (Completed — verified PASS WITH MI
 - Country map uses our own 18-entry country -> ISO-3 dictionary.
 - Hosting: Streamlit Community Cloud.
 - Report chart images are made with Matplotlib (Plotly image export needs Chrome on the server).
+- Phase 7 (owner decision, 2026-12-07): the AI Assistant uses exactly the dashboard's filtered frame (same apply_filters).
+  By default that is realised orders only, so unqualified questions ("total revenue") now answer on realised orders, matching
+  the dashboard KPIs. Questions that already ask for realised figures give the same answer as before (regression test).
 
 ## Open items (to confirm)
 - CSV pre-checked during planning (2026-12-05): 10,000 x 26, no nulls/duplicates, formulas hold; 18 countries, 14 sub-categories, 70 products (PDF said 20/13/65). Reproduced in Phase 2 by `scripts/inspect_dataset.py` (see `docs/data_facts.md`).
 - Revenue policy (approved with plan): realised revenue (Delivered + Processing) by default, with an all-orders toggle.
+- Closed 2026-12-07: "all-orders default for the LLM" — the assistant now follows the sidebar toggle (see Decisions).
 
 ## Phase 1: files created
 - `app.py` (page config, title, sidebar "Filters" placeholder, 4 placeholder tabs; no logic)
@@ -261,6 +265,83 @@ openai 3.65.0, python-dotenv 1.2.4, fpdf2 2.9.0, python-docx 1.2.0, pytest 9.2.0
 - Hover text in a real browser (order count, % suffix): checked through the trace templates in tests; not hovered by hand
   (UNVERIFIED visually).
 
+## Phase 7: files created / changed (2026-12-07) — criteria C3, C4
+Created:
+- `src/viz/auto_chart.py` (317 lines): ChartSpec (kind, x, y, color, reason, note, horizontal, hover); normalise_result
+  (Series -> 2 columns, meaningful index reset, integer Year + Month/Quarter merged into "2024-01"/"2024-Q1"); choose_chart rules
+  a-f in order (metric; time column + 1-3 measures -> line, optional one category as colour; 2 numeric -> scatter (or >= 20
+  rows with a label); 1 category + 1 measure -> bar, top 15 + note above 15 rows, horizontal when labels average > 12 chars;
+  1 category + 2-3 same-unit measures -> grouped bar; else table); allowed_overrides; spec_for (override spec); chart_frame (rows
+  shared by Plotly and Matplotlib); unit_of (money/percent/count from name tokens); build_figure (dispatches to auto_figures).
+- `src/viz/auto_figures.py` (new, not in the brief's list; split to keep auto_chart near 300 lines): Plotly bar/grouped bar,
+  line, scatter with theme.style_figure, fixed Region/Category colours, money (",.2f") / percent (".1f%") hovers.
+- `src/viz/chart_text.py` (new, not in the brief's list; same reason): format_number, describe_chart ("bar chart of Revenue by
+  Region, 4 bars"), fallback_caption ("North America has the highest Revenue (981,620.66 USD) of 4 regions."), chart_title.
+- `src/viz/static_charts.py`: Matplotlib (Agg, object API, 150 dpi) bar/line/scatter, table image (first 15 rows), metric
+  card; palette from theme via new `theme.mpl_color()`; thousands separators / "%" ticks; to_png_bytes/to_svg_bytes close the figure.
+- `src/export/__init__.py`, `src/export/report_content.py` (ReportContent, DatasetMetadata computed from the data,
+  ReportSection, build_report_content, filters_summary, markdown_to_blocks, table_cells), `src/export/pdf_report.py` (fpdf2, A4,
+  15 mm, header title + date, footer Page X/Y, DejaVu Sans regular/bold/oblique from matplotlib's font folder;
+  build_pdf_with_outline returns the parts written), `src/export/docx_report.py` (Heading 1/2, "Light Grid Accent 1" tables
+  with bold repeated header row, right-aligned numbers, chart 16 cm, italic caption, Page X of Y fields).
+- `src/ui/assistant_widgets.py`: chart area (Chart type selectbox per turn, st.metric / st.dataframe / plotly, italic caption,
+  "Auto: <reason>"), per-answer downloads (PDF, Word, Chart PNG, Chart SVG; deferred callables + per-session byte cache;
+  answer_<n>_<yyyymmdd-hhmm>.<ext>), "Export whole conversation" (memory turns, max 5).
+- Tests: `tests/test_auto_chart.py` (20), `tests/test_static_charts.py` (9), `tests/test_exports.py` (9, 1 skipped without
+  pypdf), `tests/test_pipeline_filters.py` (12); +2 in `tests/test_formatting.py`.
+- `docs/samples/`: sample_answer.pdf, sample_answer.docx, sample_chart.png, sample_chart.svg (live Ollama answer, default filters).
+Changed:
+- `src/llm/pipeline.py`: DataScope argument; empty frame -> "No orders match the current filters." without an LLM call;
+  after the sandbox: choose_chart + describe_chart passed to the answer prompt; "Caption:" line parsed and stripped; fallback
+  caption (caption_source "fallback") when missing, > 40 words, or quoting no number from the result; PipelineResult gains
+  chart_spec, caption, caption_source, filters_text, n_rows_in_scope.
+- `src/llm/prompts.py`: DataScope, scope_text ("DATA SCOPE: The data you are given is already filtered to: ... Do not re-apply
+  these filters." + realised-only line when the toggle is off), FILTERS_CHANGED_NOTE on the question, CAPTION_RULE and chart
+  line in the answer prompt. Without a scope the code-generation prompt is unchanged.
+- `src/llm/formatting.py`: parse_caption, caption_matches_result. `src/llm/memory.py`: Turn keeps filters_text, caption,
+  caption_source, chart_spec, result, n_rows_in_scope; last_filters; history messages show "Filters: ...".
+- `src/viz/theme.py`: TEXT_COLOR, MUTED_COLOR, mpl_color(), rgb255(), LABELS["Year_Month"].
+- `src/ui/tab_assistant.py` (223 lines): takes the filtered frame + FilterState from app.py, builds the DataScope, shows
+  filters under each answer, chart area and downloads, caption source and chart reason in "Code and data". `app.py`: passes them.
+- `scripts/ask.py`: --region/--year/--all-statuses (same apply_filters/describe_filters as the app), --export DIR, prints
+  chart kind, caption and filters. `CLAUDE.md`: ask command line updated.
+- Decision beyond the brief: an LLM caption must quote a number that appears in the result, otherwise the fallback is used.
+  Reason: in the live check the 3B model's caption repeated a wrong claim ("June highest ... 82.4% gap").
+
+### Phase 7 checks run on 2026-12-07
+- `pytest -q` -> `340 passed, 1 skipped in 22.16s` (289 before + 52 new = 341 collected; the skip is the optional pypdf text test).
+- Streamlit AppTest of app.py with a scripted fake LLM: no exceptions; "Chart type" selectbox [Bar, Table]; caption, "Auto: Bar:
+  compares 4 regions" and "Filters: All data · realised orders" shown; 6 download buttons; switching to Table made 0 LLM calls;
+  a second question with Region=Europe shows its own filters; "Export whole conversation (2 answers, PDF / Word)".
+- AppTest with Year 2021 + Canada + Books & Media + VIP (0 realised orders): sidebar "Showing 0 of 10,000 orders", the answer is
+  "No orders match the current filters.", 0 LLM calls, no exceptions.
+- Export builders called directly (the deferred callables run only on a real click): PDF 53 KB, DOCX 58 KB, PNG, SVG; cache hit.
+- Headless app (port 8599): `/_stcore/health` -> ok, `/` -> 200, no errors in the log; stopped afterwards.
+- Live checks (Ollama qwen2.5-coder:3b):
+  1. "Which region has the highest realised revenue?" -> North America 981,620.66; chart bar; caption (llm) "North America has the
+     highest realised revenue, at $981,620.66". With default filters + --export: same answer, 7,235 orders, samples saved.
+  2. "Show monthly revenue for 2024" -> line chart. The 3B narrative is wrong (says June highest; January 216,708.74 is). First
+     run kept the wrong LLM caption; after the grounding rule the caption is the fallback "Revenue peaks at 216,708.74 USD in Jan
+     across 12 month values."
+  3. "Relationship between discount and profit margin" -> scatter: the code returned mean margin per discount level (9 rows,
+     2 numeric columns, no time column), so rule c applies; Discount is not time-like, so line is not offered.
+  4. --region Europe "Which country has the highest revenue?" -> Italy 213,350.05 (pandas check: Italy 213,350.05, France
+     198,277.57). Filters line "Region: Europe · realised orders (1,771 orders)". The 3B answer invented Germany/France figures
+     not in the 1-row result.
+- Visually inspected (PNG): bar, horizontal top-15 bar, line (month names), scatter, table image, metric card, sample_chart.png.
+- UNVERIFIED: the PDF layout by eye (no PDF renderer in WSL; structure checked by the outline test and the DOCX by python-docx);
+  clicking the download buttons in a real browser; hover formats in the browser.
+
+### Phase 7 known issues
+- The 3B model sometimes writes wrong or invented numbers in the narrative (checks 2 and 4, and "85.3%" in the sample "Why it
+  matters"). Captions are protected by the grounding rule; narratives are not. Groq was not run in this phase.
+- The 3B model usually writes the caption line, but ungrounded captions fall back to the data caption (shown as "caption source:
+  fallback" in "Code and data").
+- Conversation export uses each turn's auto chart (per-answer overrides apply to the per-answer downloads only).
+- A one-row category result is drawn as a single bar (rule d); a one-row result such as "top 1 country" is a thin chart.
+- `src/viz/auto_chart.py` is 317 lines and `src/llm/pipeline.py` 302 (slightly above the ~300 guide).
+- Code is kept in ReportSection.code but is not printed in the PDF/Word reports.
+
 ## Phase 4: files created / changed (2026-12-06)
 - `src/config.py`: `DEFAULT_CONTEXT_TOKENS = 8192`, `CONTEXT_WARNING_RATIO = 0.85`, `GROQ_BASE_URL`, `DEFAULT_GROQ_MODEL`,
   `get_context_tokens()` (LLM_CONTEXT_TOKENS), `get_groq_settings()` (None without GROQ_API_KEY). `get_llm_settings()` unchanged.
@@ -443,4 +524,6 @@ Phase 1 checks run on 2026-12-05:
 1. Owner reviews the Phase 5 review fixes and commits (including `benchmarks/history/v1/`); still to confirm: the all-orders default for the LLM.
 2. Owner decides on the Ollama preset limit (INSIGHT_MAX_TOKENS / timeout) and the 2 dp display of rates in `format_value`.
 3. Owner reviews the Phase 6 polish fixes and the final touch-up (see `docs/screenshots/`) in a browser, commits, and runs the Streamlit Cloud smoke deployment (Python version, secrets).
-4. Phase 7: AI-driven charts and exports (NOT STARTED).
+4. Owner verifies Phase 7 in the browser (see the click list in HANDOFF.md), opens docs/samples/sample_answer.pdf and .docx,
+   and commits.
+5. Phase 8: Advanced features — Compare (D5) and Data Story (D6) (NOT STARTED).

@@ -1,7 +1,7 @@
 """Streamlit entry point for the AI-Powered E-Commerce Analytics app.
 
 Sets up the page, sidebar filters and tabs only; all business logic lives in `src/`.
-The filtered data is computed once per rerun and shared by the Overview and Explore tabs.
+The filtered data is computed once per rerun and shared by the Overview, Explore and AI Assistant tabs.
 """
 
 import streamlit as st
@@ -35,7 +35,7 @@ with explore_tab:
     render_explore_tab(filtered)
 
 with assistant_tab:
-    render_assistant_tab()
+    render_assistant_tab(filtered, filters)
 
 with advanced_tab:
     st.info("Comparative Analysis and Data Storytelling arrive in Phase 8.")

@@ -3,11 +3,14 @@
 The code-generation system prompt is schema-aware: it lists every column with its dtype,
 description and samples (or min-max), the business rules, the synonym map, strict code
 rules that match the sandbox, the JSON output format and two worked examples.
+With a DataScope it also says which sidebar filters are already applied to df.
+The answer prompt can carry a chart description and then asks for a final "Caption:" line.
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 
 from src.data.schema import ColumnInfo, DatasetSchema
 from src.llm.synonyms import synonyms_as_text
@@ -29,6 +32,38 @@ CODE_RULES = """\
 - For group margins use total Profit / total Revenue * 100 (not the mean of Profit_Margin_%).
 - If the question says nothing about order status, use all orders and say so in the explanation
   (filter on Is_Realised only when the user asks for realised or completed figures)."""
+
+FILTERS_CHANGED_NOTE = "(filters changed since the last question)"
+REALISED_SCOPE_LINE = (
+    "df contains only realised orders (Delivered + Processing); do not filter on Order_Status or "
+    "Is_Realised again."
+)
+
+
+@dataclass(frozen=True)
+class DataScope:
+    """The sidebar filters already applied to df: a one-line description and the status policy."""
+
+    description: str
+    realised_only: bool
+    n_rows: int | None = None
+
+
+def scope_text(scope: DataScope) -> str:
+    """Describe the applied filters for the code-generation prompt.
+
+    Args:
+        scope: The filters applied to df before it reaches the LLM.
+
+    Returns:
+        "DATA SCOPE: The data you are given is already filtered to: ... Do not re-apply these filters."
+        plus the realised-orders line when only realised orders are in df.
+    """
+    rows = f" ({scope.n_rows:,} orders)" if scope.n_rows is not None else ""
+    text = (f"DATA SCOPE: The data you are given is already filtered to: {scope.description}{rows}. "
+            "Do not re-apply these filters.")
+    return f"{text}\n{REALISED_SCOPE_LINE}" if scope.realised_only else text
+
 
 FOLLOWUP_RULE = (
     "- The user may refer to earlier questions ('that', 'the same', 'now for 2024'); reuse the earlier "
@@ -93,12 +128,13 @@ def _examples_text() -> str:
     return "\n".join(f"Q: {question}\n{json.dumps(answer)}" for question, answer in EXAMPLES)
 
 
-def build_system_prompt(schema: DatasetSchema, with_history: bool = False) -> str:
+def build_system_prompt(schema: DatasetSchema, with_history: bool = False, scope: DataScope | None = None) -> str:
     """Build the code-generation system prompt.
 
     Args:
         schema: Dataset schema (see src.data.schema).
         with_history: Add the follow-up rule (earlier turns are included in the messages).
+        scope: Filters already applied to df; None leaves the prompt exactly as before Phase 7.
 
     Returns:
         The system prompt text.
@@ -111,6 +147,7 @@ def build_system_prompt(schema: DatasetSchema, with_history: bool = False) -> st
         f"DATA: df is a pandas DataFrame of {schema.n_rows:,} orders (one row per order). Columns "
         "(name | dtype | description | values):\n"
         f"{columns}\n{IS_REALISED_LINE}\n\n"
+        f"{scope_text(scope) + chr(10) * 2 if scope else ''}"
         f"BUSINESS RULES:\n{rules}\n\n"
         f"SYNONYMS (user word -> column):\n{synonyms_as_text()}\n\n"
         f"CODE RULES:\n{code_rules}\n\n"
@@ -120,22 +157,25 @@ def build_system_prompt(schema: DatasetSchema, with_history: bool = False) -> st
     )
 
 
-def build_codegen_messages(question: str, schema: DatasetSchema,
-                           history: list[dict[str, str]] | None = None) -> list[dict[str, str]]:
+def build_codegen_messages(question: str, schema: DatasetSchema, history: list[dict[str, str]] | None = None,
+                           scope: DataScope | None = None, filters_changed: bool = False) -> list[dict[str, str]]:
     """Build the messages for the code-generation call.
 
     Args:
         question: The user's question in plain English.
         schema: Dataset schema.
         history: Earlier turns as chat messages (ConversationMemory.to_messages()), or None.
+        scope: Filters already applied to df, or None.
+        filters_changed: The filters differ from the previous turn's; a note is added to the question.
 
     Returns:
         [system, *history, user] chat messages.
     """
+    note = f" {FILTERS_CHANGED_NOTE}" if filters_changed else ""
     return [
-        {"role": "system", "content": build_system_prompt(schema, with_history=bool(history))},
+        {"role": "system", "content": build_system_prompt(schema, with_history=bool(history), scope=scope)},
         *(history or []),
-        {"role": "user", "content": f"Q: {question.strip()}"},
+        {"role": "user", "content": f"Q: {question.strip()}{note}"},
     ]
 
 
@@ -176,9 +216,14 @@ Use ONLY numbers that appear in the result table. Never invent or estimate numbe
 calculation allowed is the % gap between the top two values.
 If the table has no numbers, give none. Do not show code."""
 
+CAPTION_RULE = """\
+After the answer, end with exactly one final line in this form:
+Caption: <one sentence, max 25 words, states the main takeaway of the chart with one number from the result>"""
+
 
 def build_answer_messages(question: str, code: str, result_markdown: str, n_rows: int,
-                          previous_question: str | None = None) -> list[dict[str, str]]:
+                          previous_question: str | None = None, chart_description: str | None = None,
+                          filters_text: str | None = None) -> list[dict[str, str]]:
     """Build the messages for the Markdown answer call.
 
     Args:
@@ -187,15 +232,21 @@ def build_answer_messages(question: str, code: str, result_markdown: str, n_rows
         result_markdown: The result table as Markdown (see src.llm.formatting).
         n_rows: Number of rows in the full result.
         previous_question: The previous question in the conversation (context for follow-ups), or None.
+        chart_description: The auto-chosen chart (e.g. "bar chart of Revenue by Region, 4 bars"); when given
+            the model is asked for a final "Caption:" line.
+        filters_text: The applied sidebar filters, or None.
 
     Returns:
         [system, user] chat messages.
     """
     context = f"Previous question (context only): {previous_question.strip()}\n" if previous_question else ""
+    scope = f"Data scope (filters already applied): {filters_text}\n" if filters_text else ""
+    chart = f"Chart shown under your answer: {chart_description}\n\n" if chart_description else ""
     user = (
-        f"{context}Question: {question.strip()}\n\n"
+        f"{context}{scope}Question: {question.strip()}\n\n"
         f"Code that was run:\n```python\n{code}\n```\n\n"
         f"Result table ({n_rows} rows):\n{result_markdown}\n\n"
-        "Write the answer now."
+        f"{chart}Write the answer now."
     )
-    return [{"role": "system", "content": ANSWER_SYSTEM}, {"role": "user", "content": user}]
+    system = f"{ANSWER_SYSTEM}\n{CAPTION_RULE}" if chart_description else ANSWER_SYSTEM
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]

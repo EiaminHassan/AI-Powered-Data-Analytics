@@ -29,6 +29,8 @@ PCT_FMT: str = ":.1f"
 COUNT_FMT: str = ":,"
 
 FONT_FAMILY: str = "Inter, Segoe UI, Helvetica, Arial, sans-serif"
+TEXT_COLOR: str = "#1F2937"
+MUTED_COLOR: str = "#6B7280"
 EMPTY_MESSAGE: str = "No data for these filters"
 
 # Friendly display names for every column (or derived field) shown in a chart.
@@ -38,6 +40,7 @@ LABELS: dict[str, str] = {
     "Year": "Year",
     "Quarter": "Quarter",
     "Year_Quarter": "Quarter",
+    "Year_Month": "Month",
     "Region": "Region",
     "Country": "Country",
     "Category": "Category",
@@ -86,6 +89,37 @@ def short_label(col: str | None) -> str:
     return label(col).removesuffix(" (USD)").removesuffix(" (%)")
 
 
+def mpl_color(color: str) -> tuple[float, float, float] | str:
+    """Convert a theme colour to a value Matplotlib accepts (Plotly's "rgb(r, g, b)" -> RGB floats 0-1).
+
+    Args:
+        color: A colour from this module, e.g. QUALITATIVE[0] ("rgb(136, 204, 238)") or "#1F2937".
+
+    Returns:
+        An (r, g, b) tuple for "rgb(...)" strings; any other colour string unchanged.
+    """
+    if color.startswith("rgb(") and color.endswith(")"):
+        r, g, b = (int(part) / 255 for part in color[4:-1].split(","))
+        return (r, g, b)
+    return color
+
+
+def rgb255(color: str) -> tuple[int, int, int]:
+    """Convert a theme colour ("rgb(r, g, b)" or "#RRGGBB") to 0-255 integers for PDF/Word exporters.
+
+    Args:
+        color: A colour from this module.
+
+    Returns:
+        (r, g, b) integers.
+    """
+    rgb = mpl_color(color)
+    if isinstance(rgb, tuple):
+        return (round(rgb[0] * 255), round(rgb[1] * 255), round(rgb[2] * 255))
+    hex_digits = color.lstrip("#")
+    return (int(hex_digits[0:2], 16), int(hex_digits[2:4], 16), int(hex_digits[4:6], 16))
+
+
 def color_map_for(column: str | None) -> dict[str, str] | None:
     """Return the fixed colour map for a column, if it has one.
 
@@ -121,7 +155,7 @@ def style_figure(
     fig.update_layout(
         title={"text": title, "x": 0.0, "xanchor": "left", "font": {"size": 18}},
         template="plotly_white",
-        font={"family": FONT_FAMILY, "size": 13, "color": "#1F2937"},
+        font={"family": FONT_FAMILY, "size": 13, "color": TEXT_COLOR},
         margin={"l": 60, "r": 30, "t": 90, "b": 50},
         # Horizontal legend above the plot with NO legend title: a title such as "Region" collided with the
         # chart title, and the axis title or chart title already names the split column.
@@ -150,7 +184,7 @@ def empty_figure(title: str, message: str = EMPTY_MESSAGE) -> go.Figure:
     """
     fig = go.Figure()
     fig.add_annotation(text=message, x=0.5, y=0.5, xref="paper", yref="paper", showarrow=False,
-                       font={"size": 16, "color": "#6B7280"})
+                       font={"size": 16, "color": MUTED_COLOR})
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
     return style_figure(fig, title)
