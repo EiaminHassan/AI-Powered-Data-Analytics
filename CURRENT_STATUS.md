@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-07 (Phase 5 verified PASS WITH MINOR ISSUES; review fixes applied; Task B complete, M3 reached)
+Last updated: 2026-12-07 (Phase 6 verified PASS WITH MINOR ISSUES; polish fixes and final chart touch-up applied)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day.
 
 ## Current phase
-Phase 6: Dashboard, filters and chart suite (NOT STARTED)
+Phase 6: Dashboard, filters and chart suite (Completed — verified PASS WITH MINOR ISSUES (2026-12-07)). Phase 7 not started.
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -20,7 +20,7 @@ Phase 6: Dashboard, filters and chart suite (NOT STARTED)
 | 3 | Data quality, query engine and performance (M2) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 4 | LLM client, prompt design and safe text-to-code | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 5 | Insights, conversation memory and benchmark (M3) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
-| 6 | Dashboard, filters and chart suite | Not started | - |
+| 6 | Dashboard, filters and chart suite | Completed — verified PASS WITH MINOR ISSUES (2026-12-07) | PASS WITH MINOR ISSUES |
 | 7 | AI-driven charts and exports | Not started | - |
 | 8 | Advanced features: Compare (D5) and Data Story (D6) | Not started | - |
 | 9 | Hardening, full testing and deployment (M4) | Not started | - |
@@ -136,6 +136,130 @@ openai 3.65.0, python-dotenv 1.2.4, fpdf2 2.9.0, python-docx 1.2.0, pytest 9.2.0
 ### Phase 6 notes
 - Quality card: profile the raw (pre-cleaning) frame so it shows 26 columns; show the cleaning steps separately;
   compute total missing % from raw null counts, not rounded per-column values.
+
+## Phase 6: files created / changed (2026-12-07) — criteria C1, C2, A3.3
+- New `src/viz/`: `theme.py` (Plotly Safe palette, "Blues" sequential, RdBu only for correlations; fixed REGION_COLORS /
+  CATEGORY_COLORS; `style_figure()` used by every chart; money hover `,.2f`, percentages `.1f`; `empty_figure()`),
+  `geo.py` (COUNTRY_TO_ISO3, 18 countries; `to_iso3()` raises ValueError listing unmapped names), `stats.py`
+  (`margin_pct()`, `fit_ols()` with polyfit + 95% mean-prediction band), `charts.py` (a-e) and `charts_extra.py` (f-h,
+  re-exported by `charts.py`; split to stay under ~300 lines).
+- Chart suite (all pure, all handle an empty frame with "No data for these filters"):
+  a. `trend_dual_axis` monthly Revenue bars + margin % line on a secondary axis;
+  b. `country_map` choropleth (ISO-3, Blues) + scatter_geo bubble layer; metric Revenue / Profit / Orders; hover: country,
+     revenue, profit, orders, margin;
+  c. `correlation_heatmap` Pearson r of 9 measures, RdBu centred on 0, -1..1, values 2 dp;
+  d. `distribution` box or histogram, optional split;
+  e. `sunburst` Region > Country or Category > Sub_Category > Product_Name, size = Revenue, colour = margin %;
+  f. `scatter_regression` sample of 2,000 points (random_state=42), OLS line + 95% band on all rows, slope/intercept/r/n in
+     the legend and title (full data: slope -110.43, intercept 43.17, r -0.83, n 10,000);
+  g. `drilldown_bar` Category -> Sub_Category -> top 15 products, split by a column, group/stack;
+  h. `animated_region_bar` Region revenue per Year-Quarter, 16 frames 2021-Q1..2024-Q4, fixed y-range, zero-filled.
+- New `src/ui/filters.py` (FilterState; empty list = all; `apply_filters` reuses `query_engine.apply_filters`; `describe_filters`;
+  sidebar: Years, Regions, Countries (limited to selected regions; stale picks dropped), Categories, Customer segments,
+  toggle "Include cancelled & returned orders" (default off), "Reset filters"; "Showing N of 10,000 orders").
+- New `src/ui/quality_card.py` (`build_quality_card` profiles the RAW 26-column frame; missing % = raw null cells / all cells;
+  rows, columns, missing %, duplicate rows, duplicate Order_IDs, outlier table, cleaning-steps expander).
+- New `src/ui/tab_overview.py` (6 KPIs labelled "realised"/"all orders", `compute_kpis()`, quality card, charts a and b) and
+  `src/ui/tab_explore.py` (charts c-h with controls).
+- `src/ui/state.py`: cached `load_raw_data()`, `load_clean_data()`, `get_quality_card()`; `load_app_data()` now reuses them
+  (same output, AI Assistant unchanged); secrets bridge `copy_secrets_to_env()` + cached `bridge_secrets()` (root string secrets
+  -> os.environ, existing variables win, only the count is logged).
+- `get_llm_settings()` already read LLM_REASONING_EFFORT and LLM_MIN_MAX_TOKENS (Phase 5); no code change, test added.
+- `app.py`: secrets bridge, sidebar filters, filtered frame computed once per rerun, Overview / Explore / AI Assistant / Advanced.
+- Tests: new `test_charts.py` (37), `test_filters.py` (9), `test_geo.py` (3), `test_quality_card.py` (3, beyond the brief:
+  quality card + secrets bridge); `test_config.py` +1 (reasoning settings from env).
+- Streamlit API: `st.plotly_chart(use_container_width=...)` is deprecated in 1.68; `width="stretch"` used everywhere.
+- CLAUDE.md unchanged (no new command).
+
+### Phase 6 checks run on 2026-12-07
+- `pytest -q` -> `253 passed in 11.64s` (196 earlier + 57 new).
+- Streamlit AppTest of `app.py` with interactions (Region Europe, all-statuses toggle, country cleared when region changes,
+  drill-down to Laptops, stack, histogram, map metric, scatter X, category filter that removes the drill selection, Reset,
+  1-row filter): no exceptions; 8 Plotly charts; defaults show 7,235 orders, revenue 3,845,611.08, margin 27.56%,
+  4,513 customers; Europe all orders 2,446.
+- `timeout 25 streamlit run app.py --server.headless true --server.port 8503` -> `/_stcore/health` `ok`, `/` HTTP 200; log has
+  no errors, tracebacks or deprecation warnings; port free afterwards. (The health check does not execute the script; the
+  AppTest run covers that.)
+- Smoke deployment: pending owner.
+
+### Phase 6 known issues
+- Visual checks in a browser (map bubbles, animation play button, legend overlap) are UNVERIFIED by me; see the owner checklist.
+- Money values carry no currency symbol (the dataset does not state a currency).
+
+### Phase 6 polish fixes (2026-12-07, after the PASS WITH MINOR ISSUES verdict)
+- `src/viz/theme.py`: `LABELS` (friendly name for every chart column, e.g. `Profit_Margin_%` -> "Profit margin (%)",
+  `Unit_Price` -> "Unit price (USD)", `Sub_Category` -> "Sub-category", `Product_Name` -> "Product"), `label(col)` (falls back
+  to underscores -> spaces), `short_label(col)` (unit removed, for titles); `style_figure(..., legend_title=)`.
+  Labels are used for titles, axis titles, legend titles, hover labels, colour-bar titles and heatmap tick labels in every chart.
+- `src/viz/charts.py` `distribution()`: default `kind="box"`; histogram is overlaid (opacity 0.55, 50 bins), x-axis cut at the
+  99th percentile with the note "x-axis cut at the 99th percentile (n rows beyond)"; new `log_x` parameter (50 log-spaced bins
+  drawn as overlaid bars, because Plotly bins linearly even on a log axis; rows <= 0 left out and counted in the note).
+  Discount axes show percentages.
+- `trend_dual_axis()`: margin axis `rangemode="tozero"`, `dtick=10`, `ticksuffix="%"`, no decimals; revenue axis `,.0f`;
+  x-range from the first to the last month with data (padded half a month so the edge bars are not cut).
+- `scatter_regression()` (lives in `src/viz/charts_extra.py`, re-exported by charts.py): horizontal legend below the plot;
+  Discount axis `tickformat=".0%"`; equation, r and n rounded to 2 dp ("OLS: y = a - b·x · r = … · n = …").
+  `drilldown_bar()` and `animated_region_bar()` also use the labels.
+- `src/ui/tab_explore.py`: "Log scale" checkbox (enabled only for histograms); `_safe_select(container: DeltaGenerator, ...)`.
+- `src/ui/filters.py`: full Args/Returns docstring for `reset_filters`.
+- `tests/test_charts.py`: +18 tests (label names and fallback, heatmap tick labels, box default, histogram clipping note /
+  overlay / opacity / 50 bins, log histogram, dual-axis formats including `ticksuffix="%"`, scatter legend and % axis);
+  the existing secondary-axis title assertion changed from "Margin (%)" to "Profit margin (%)".
+
+### Phase 6 polish checks run on 2026-12-07
+- `pytest -q` -> `271 passed in 11.54s` (253 earlier + 18 new).
+- Smoke run of `distribution()` for all 9 numeric columns x {no split, Region, Customer_Segment} x {box, histogram, log
+  histogram}: no exceptions.
+- `streamlit run app.py --server.headless true --server.port 8599` -> `/_stcore/health` `ok`; log has no errors or tracebacks.
+- Streamlit AppTest: default run, then histogram + Log scale: no exceptions; the checkbox is disabled while "box" is selected.
+- Visual look in a browser (legend below scatter, clip note placement, log bars): UNVERIFIED by me.
+
+### Phase 6 known issues (after polish)
+- (Resolved in the final touch-up: `src/viz/charts.py` was 318 lines; now 211 after moving the distribution chart out.)
+- With 2 dp rounding a very small slope shows as 0.00 (e.g. Discount vs Profit: "y = 0.19 - 0.00·x"); r and the line are correct.
+- Column pickers in the Explore tab still show raw column names (labels were applied to charts only, as scoped).
+
+### Phase 6 final touch-up (2026-12-07) — charts only; LLM pipeline untouched
+- New `src/viz/distribution.py` (moved out of charts.py, re-exported by it; `NUMERIC_COLUMNS` now lives here and
+  `charts.CORRELATION_COLUMNS` points to it): box plots of the right-skewed money measures (`LOG_DEFAULT_COLUMNS` = Revenue,
+  Cost, Shipping_Cost, Unit_Price) default to a log y-axis (`distribution(..., log_y=None)`; `default_log_scale()`), with the
+  caption "Log scale: <measure> is right-skewed" (Revenue: "Log scale: revenue is right-skewed") and "(log scale)" in the
+  axis title. Profit is not in the list, and `can_use_log()` keeps ANY column with values <= 0 linear even if log is
+  requested. `layout.meta["log_y"]` records the scale used.
+- `src/ui/tab_explore.py`: the "Log scale" checkbox now works for both kinds. Box: key per column
+  (`dist_log_box_<column>`), default from `default_log_scale()`, disabled when the column has values <= 0 (Profit,
+  Discount, Profit margin). Histogram: unchanged (`dist_log`, default off). Changing column resets the box toggle to that
+  column's default (Streamlit drops the state of undrawn widgets).
+- `src/viz/theme.py`: `style_figure()` lost its `legend_title` parameter; every horizontal legend has an empty title, so
+  "Region" no longer collides with the chart title (box, histogram, grouped/stacked bars, trend; the scatter keeps its
+  legend below the plot). Callers in distribution.py and charts_extra.py updated.
+- `src/viz/charts.py` `trend_dual_axis()`: monthly order count (`Order_ID` count) in each bar's customdata and hover
+  ("Orders: n"); new `low_order_note()` + `LOW_ORDER_THRESHOLD = 30`: annotation under the chart naming the MOST RECENT
+  month below 30 orders, computed from the data (default filters: "Months with fewer than 30 orders have noisy margins
+  (e.g. Dec 2024: 9 orders)"); no note when every month has 30+. `layout.meta["low_order_months"]` = number of such months
+  (5 with default filters: Jan, Feb, Mar 2021 and Nov, Dec 2024). The most recent month is named rather than the smallest
+  (Jan 2021, 7 orders) because the end-of-chart dip is the one that looks alarming.
+- `src/viz/charts_extra.py` `scatter_regression()`: `PERCENT_POINT_COLUMNS = ("Profit_Margin_%",)` gets `ticksuffix="%"`
+  on whichever axis it is on, and a "%" after the hover value (`_hover_value()` replaces `_hover_fmt()`).
+- Tests (`tests/test_charts.py`, +18): log default for the 4 money measures, exact Revenue caption, log switched off, Profit
+  stays linear (default and forced), no histogram log default, no legend title on 6 charts, order count in monthly hover,
+  low-order note from data (realised: Dec 2024, 9 orders), note absent / singular, scatter % suffix. One existing assertion
+  changed: the box y-axis title is now "Revenue (USD) (log scale)" and the legend title is empty.
+- Screenshots (new folder `docs/screenshots/`): `distribution_box.png`, `grouped_bar.png`, `monthly_trend.png`,
+  `scatter_margin_discount.png`. Rendered from the same chart functions with the app's default filters (realised orders,
+  7,235 rows) via Plotly HTML + headless Windows Chrome (`--screenshot`); not captured from the running Streamlit page, which
+  headless Chrome cannot click through to the Explore tab. No new dependency.
+
+### Phase 6 final touch-up checks run on 2026-12-07
+- `pytest -q` -> `289 passed in 12.36s` (271 earlier + 18 new).
+- Streamlit AppTest: Revenue box log toggle defaults on and enabled; unchecking works; Profit box toggle off and disabled;
+  histogram toggle off and enabled; checking it works; no exceptions; 8 Plotly charts.
+- App restarted: two stale instances (ports 8501 and 8502) did not stop on SIGTERM and were killed with SIGKILL; one
+  instance now runs on port 8501 (`/_stcore/health` `ok`, `/` HTTP 200, log has no errors).
+- Screenshots inspected by me: boxes readable on the log axis with the caption; no legend title on box or grouped bar;
+  monthly note present under the chart; scatter y-axis ticks read "60% ... -40%".
+- Hover text in a real browser (order count, % suffix): checked through the trace templates in tests; not hovered by hand
+  (UNVERIFIED visually).
 
 ## Phase 4: files created / changed (2026-12-06)
 - `src/config.py`: `DEFAULT_CONTEXT_TOKENS = 8192`, `CONTEXT_WARNING_RATIO = 0.85`, `GROQ_BASE_URL`, `DEFAULT_GROQ_MODEL`,
@@ -318,4 +442,5 @@ Phase 1 checks run on 2026-12-05:
 ## Next tasks
 1. Owner reviews the Phase 5 review fixes and commits (including `benchmarks/history/v1/`); still to confirm: the all-orders default for the LLM.
 2. Owner decides on the Ollama preset limit (INSIGHT_MAX_TOKENS / timeout) and the 2 dp display of rates in `format_value`.
-3. Phase 6: dashboard, filters and chart suite (NOT STARTED).
+3. Owner reviews the Phase 6 polish fixes and the final touch-up (see `docs/screenshots/`) in a browser, commits, and runs the Streamlit Cloud smoke deployment (Python version, secrets).
+4. Phase 7: AI-driven charts and exports (NOT STARTED).

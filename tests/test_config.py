@@ -6,7 +6,10 @@ import pytest
 
 from src import config
 
-LLM_VARS = ("LLM_PROVIDER", "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "LLM_TIMEOUT_SECONDS")
+LLM_VARS = (
+    "LLM_PROVIDER", "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "LLM_TIMEOUT_SECONDS",
+    "LLM_REASONING_EFFORT", "LLM_MIN_MAX_TOKENS",
+)
 
 
 @pytest.fixture
@@ -84,3 +87,14 @@ def test_settings_are_frozen(clean_env: pytest.MonkeyPatch) -> None:
     s = config.get_llm_settings()
     with pytest.raises(AttributeError):
         s.model = "other"  # type: ignore[misc]
+
+
+def test_reasoning_settings_from_env(clean_env: pytest.MonkeyPatch) -> None:
+    """LLM_REASONING_EFFORT and LLM_MIN_MAX_TOKENS reach the settings (deployed Groq config); unset gives None."""
+    assert config.get_llm_settings().reasoning_effort is None
+    assert config.get_llm_settings().min_max_tokens is None
+    clean_env.setenv("LLM_REASONING_EFFORT", "low")
+    clean_env.setenv("LLM_MIN_MAX_TOKENS", "2000")
+    s = config.get_llm_settings()
+    assert s.reasoning_effort == "low"
+    assert s.min_max_tokens == 2000
