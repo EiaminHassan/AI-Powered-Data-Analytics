@@ -118,9 +118,9 @@ def _italic(doc: DocxDocument, text: str, size: int = 9, muted: bool = False) ->
         run.font.color.rgb = MUTED
 
 
-def _section(doc: DocxDocument, number: int, section: ReportSection) -> None:
+def _section(doc: DocxDocument, heading: str, section: ReportSection) -> None:
     """One question: Heading 2, filters, narrative, chart, caption and result table."""
-    doc.add_heading(f"Q{number}. {section.question}", level=2)
+    doc.add_heading(heading, level=2)
     _italic(doc, f"Filters: {section.filters_text or 'none recorded'}", size=8, muted=True)
     _markdown(doc, section.answer_markdown)
     doc.add_picture(io.BytesIO(section.chart_png), width=CHART_WIDTH)
@@ -149,9 +149,9 @@ def build_docx(content: ReportContent) -> bytes:
     _table(doc, ["Item", "Value"], [list(row) for row in content.metadata.as_rows()], [False, False])
     doc.add_heading("2. Applied filters", level=1)
     doc.add_paragraph(content.filters_text)
-    doc.add_heading("3. Questions and answers", level=1)
+    doc.add_heading(f"3. {content.sections_heading}", level=1)
     for number, section in enumerate(content.sections, start=1):
-        _section(doc, number, section)
+        _section(doc, content.section_heading(number, section), section)
     doc.add_heading("4. Method", level=1)
     doc.add_paragraph(content.method_note)
     buffer = io.BytesIO()

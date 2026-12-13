@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-07 (Phase 7 narrative year-scope fix applied; pytest passes; Groq benchmark not run — no key)
+Last updated: 2026-12-07 (Phase 8 built: D5 Compare + D6 Data story; 418 passed, 1 skipped; live Groq check run — awaiting owner verification)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification. Phase 8 (D5 Comparative Analysis, D6 Data Storytelling) built on 2026-12-07; completed — awaiting verification.
 
 ## Current phase
-Phase 7: AI-driven charts and exports (verified PASS WITH MINOR ISSUES; review fixes applied 2026-12-07, awaiting verification). Phase 8 not started.
+Phase 8: Advanced features — Compare (D5) and Data Story (D6). Completed — awaiting verification (2026-12-07). Phase 9 not started.
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -22,7 +22,7 @@ Phase 7: AI-driven charts and exports (verified PASS WITH MINOR ISSUES; review f
 | 5 | Insights, conversation memory and benchmark (M3) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 6 | Dashboard, filters and chart suite | Completed — verified PASS WITH MINOR ISSUES (2026-12-07) | PASS WITH MINOR ISSUES |
 | 7 | AI-driven charts and exports | Completed — verified PASS WITH MINOR ISSUES; review fixes applied, awaiting verification (2026-12-07) | PASS WITH MINOR ISSUES |
-| 8 | Advanced features: Compare (D5) and Data Story (D6) | Not started | - |
+| 8 | Advanced features: Compare (D5) and Data Story (D6) | Completed — awaiting verification (2026-12-07) | - |
 | 9 | Hardening, full testing and deployment (M4) | Not started | - |
 | 10 | Report, demo and submission (M5, M6) | Not started | - |
 
@@ -443,6 +443,11 @@ year 2021-2024 through.
 - `pytest -q` -> `367 passed, 1 skipped` (358 before + 9 new).
 - `python -m scripts.run_benchmark --provider groq` -> `Skipping groq: GROQ_API_KEY is not set.` (no key in `.env` or the
   shell). Benchmark v4 vs v3 (10/10, 20/20, 20/20) is **UNVERIFIED**; `benchmarks/results*.{md,json}` are unchanged.
+- Re-check 2026-12-13 (owner re-requested the same fix): the fix is already in commit 9da4cf9 (no blanket year
+  allowance in `src/llm/grounding.py`, SCOPE rule in `src/llm/prompts.py`, tests in `tests/test_facts.py` and
+  `tests/test_year_scope.py`); no code changed. `pytest -q` -> `418 passed, 1 skipped in 35.20s`.
+  `python -m scripts.run_benchmark --provider groq` -> `Skipping groq: GROQ_API_KEY is not set.` (`.env` has no key,
+  none in the shell); `benchmarks/` unchanged (git status clean). Benchmark v4 vs v3 is still **UNVERIFIED**.
 
 ### Phase 7 known issues (after review fixes)
 - The check covers numbers and entity names, not meaning: the 3B model can still write a wrong sentence without new numbers
@@ -456,6 +461,83 @@ year 2021-2024 through.
   not changed (server setting, owner decision).
 - The 3B model often copies the example's scope sentence word for word ("It covers only the orders allowed by ...").
 - Ollama Q4/Q5 accuracy failures from v2 remain (code step; out of scope for this fix).
+
+## Phase 8: files created / changed (2026-12-07) — criteria D5, D6
+Created:
+- `src/features/__init__.py`, `src/features/slices.py` (SliceSpec, 10 dimensions incl. Year-Quarter, `comparison_frame` =
+  sidebar-filtered ALL-STATUS frame with the compared dimension's own filter ignored, `kpis()`),
+  `src/features/comparison.py` (`compare()`, KPI / mix / aligned trend / top-3 movers, refusals and small-sample warning,
+  `comparison_facts()`, presets, `run_comparison_narrative()`), `src/features/grounded.py` (shared check -> one re-ask ->
+  trim loop; also flags foreign currency symbols), `src/features/storytelling.py` (4 fact packs, JSON story, per-section
+  check, fallback), `src/features/story_charts.py` (CHART_MENU of 9 ids, allowed ids per section),
+  `src/llm/feature_prompts.py`, `src/viz/compare_charts.py` (Plotly + Matplotlib; A = palette[0], B = palette[1]),
+  `src/export/feature_reports.py` (comparison and story ReportContent builders, file stems), `src/ui/tab_advanced.py`,
+  `src/ui/advanced_widgets.py`, `scripts/check_advanced.py` (live check, writes the samples),
+  `tests/test_comparison.py` (29 tests), `tests/test_storytelling.py` (22 tests),
+  `docs/samples/compare_2023_vs_2024.{pdf,docx}`, `docs/samples/story_all_data.{pdf,docx}`.
+Changed:
+- `app.py`: Advanced tab renders `render_advanced_tab` (placeholder removed).
+- `src/export/report_content.py`: `ReportContent` gains `sections_heading`, `section_prefix`, `method_text` and
+  `section_heading()`; defaults keep assistant reports exactly as before. The comparison/story builders live in
+  `src/export/feature_reports.py` because report_content.py was already 287 lines (~300-line rule).
+- `src/export/pdf_report.py`, `src/export/docx_report.py`: section heading and "3. ..." heading come from the content.
+- `src/llm/pipeline.py`: JSON extraction moved into public `extract_json_object()` (used by `parse_codegen_reply`, same
+  behaviour, and by the story parser).
+- Sandbox untouched; no new dependencies.
+
+Design notes:
+- Comparison data = sidebar filters except the compared dimension (Region also ignores Country, Country ignores Region,
+  Sub_Category ignores Category, Year-Quarter ignores Year). The UI says "Sidebar filters apply, except <dimension>."
+- KPIs follow the revenue policy: revenue-based KPIs use realised orders, or all orders when the toggle is on (labels say
+  which); the return rate always uses all statuses. % difference is relative to B.
+- Narrative facts (the only numbers allowed) use the assistant's formats (money 2 dp with separators, % 1 dp); gaps under 5%
+  are marked "small difference". The story recommendations come from a "levers" pack (discount band loss rates, margin and
+  return-rate gaps, shipping cost vs days).
+- 40-50% discount band loss rate: **84.96% on realised orders (625 orders)**, **85.48% on all orders (868 orders)**. The
+  task text quoted 85.48% for realised data; pandas shows that figure is the all-orders one. Both are tested.
+
+### Phase 8 checks run on 2026-12-07
+- `pytest -q` -> `418 passed, 1 skipped` (367 before + 51 new; the skip is the existing pypdf one).
+- Headless app: `/_stcore/health` -> `ok`, `/` -> HTTP 200.
+- Streamlit AppTest (mocked LLM): no exceptions; Advanced tab shows Compare / Data story; preset "2023 vs 2024" sets
+  A = 2023, B = 2024 and renders the KPI table, 4 charts and the narrative ("Narrative check: verified"); "Generate story"
+  renders 4 sections; a rerun makes no further LLM calls (session cache).
+- Live check `python -m scripts.check_advanced` (Groq `openai/gpt-oss-120b`, from `.env`). KPI numbers match the truth table
+  in `tests/test_comparison.py` exactly (e.g. 2023 revenue 1,641,073.51 vs 2024 849,607.41, +93.2%; Europe 939,584.46 vs
+  North America 981,620.66, -4.3%; Electronics 2,473,554.93 vs Home & Kitchen 647,606.13, +282.0%).
+
+| Live run | Result | Check status | LLM time |
+|---|---|---|---|
+| Compare 2023 vs 2024 | KPIs = truth table | verified (no re-ask) | 1.7 s (1,218 + 427 tokens) |
+| Compare Europe vs North America | KPIs = truth table | verified (no re-ask) | 1.2 s (1,137 + 355 tokens) |
+| Compare Electronics vs Home & Kitchen | KPIs = truth table | verified (no re-ask) | 1.1 s (1,142 + 346 tokens) |
+| Story, all data (7,235 realised orders) | "E-commerce Sales Snapshot"; charts monthly_trend, revenue_by_category, discount_vs_margin, discount_band_loss_rate | verified, all 4 sections | 2.2 s (1,535 + 664 tokens); 3.0 s incl. charts |
+| Story, Region = Europe + Year = 2024 (356 orders) | "Europe 2024 E-commerce Sales Snapshot"; same chart ids | verified, all 4 sections | 1.9 s (1,444 + 660 tokens); 2.6 s incl. charts |
+
+- Recommendations were tied to facts, e.g. "Cap discounts at 20% or less: orders above this level see loss rates up to
+  85.0%" and "Shift low-value shipments to Economy: it costs 6.09 versus 75.26 for Overnight with no delivery time gain".
+- Samples saved from this run: `docs/samples/compare_2023_vs_2024.{pdf,docx}`, `docs/samples/story_all_data.{pdf,docx}`.
+
+- Earlier live runs the same day found two problems, both fixed and tested: the model wrote "€187,789.33" in the Europe story
+  (dataset is USD; now a currency symbol triggers the re-ask and is stripped if it stays) and a trivial "Europe accounted
+  for 100.0% of revenue" fact (top-region/category facts are now skipped when only one group is in scope). A third run hit
+  the Groq free-tier rate limit on the stories: both fell back to fact bullets with "Narrative unavailable: ... rate limit
+  reached" and no traceback (fallback path confirmed live).
+
+### Phase 8 known issues and limitations
+- The data are synthetic and regions/categories differ little (e.g. Europe vs North America revenue -4.3%, margin 26.5% vs
+  27.4%), so comparison narratives often say "similar" or "small". That is the honest result, not a bug.
+- 2024 looks incomplete: orders drop sharply from mid-2024 (Nov 2024 revenue 9,578.44, Dec 3,543.11), so "2023 vs 2024"
+  shows a 48.2% fall that is mostly a data-coverage effect. The narrative states the numbers; it does not explain coverage.
+- All shipping methods average about 11.3-11.5 shipping days, so "Overnight" buys no speed in this dataset; the story's
+  shipping lever reflects that.
+- As in Phase 7, the check covers numbers, entity names and (now) currency symbols, not meaning: e.g. the model may call a
+  driver "consistent with" a fact that does not really support it. Fact labels such as "(Discount lever)" sometimes appear
+  in the story text.
+- Groq free tier: three full live runs within a few minutes hit the rate limit (fallback shown). In the app each story or
+  comparison is cached per filters/slices, so normal use makes one call per new selection.
+- Ollama (3B) was not run for Phase 8 (UNVERIFIED): the story JSON is about 1,500 prompt tokens + up to 1,800 completion
+  tokens, so expect tens of seconds locally.
 
 ## Phase 4: files created / changed (2026-12-06)
 - `src/config.py`: `DEFAULT_CONTEXT_TOKENS = 8192`, `CONTEXT_WARNING_RATIO = 0.85`, `GROQ_BASE_URL`, `DEFAULT_GROQ_MODEL`,
@@ -644,4 +726,8 @@ Phase 1 checks run on 2026-12-05:
    (including `benchmarks/history/v2/`). Owner decision: OLLAMA_KEEP_ALIVE for local demos.
 5. Owner sets GROQ_API_KEY and runs `python -m scripts.run_benchmark --provider groq` to verify the year-scope fix
    against v3 (10/10, 20/20, 20/20); then reviews and commits the fix.
-6. Phase 8: Advanced features — Compare (D5) and Data Story (D6) (NOT STARTED).
+6. Owner verifies Phase 8 in a browser: Advanced -> Compare (presets "2023 vs 2024", "Europe vs North America",
+   "Electronics vs Home & Kitchen"; try Year = 2024 in the sidebar and check 2023 vs 2024 still works), Advanced -> Data
+   story (Generate, Regenerate, switch tabs and back: no new LLM call), PDF/Word downloads; reviews
+   `docs/samples/compare_2023_vs_2024.*` and `docs/samples/story_all_data.*`; then commits.
+7. Phase 9: hardening, full testing and deployment (NOT STARTED).

@@ -111,17 +111,17 @@ def _strip_fences(text: str) -> str:
     return text.strip()
 
 
-def parse_codegen_reply(text: str) -> GeneratedCode:
-    """Parse the JSON code-generation reply.
+def extract_json_object(text: str) -> dict[str, Any]:
+    """Parse a JSON object from an LLM reply, tolerating ``` fences and prose around the object.
 
     Args:
-        text: Raw model reply, possibly wrapped in ``` fences or surrounded by prose.
+        text: Raw model reply.
 
     Returns:
-        The parsed GeneratedCode.
+        The parsed object.
 
     Raises:
-        CodeParseError: When no JSON object with a non-empty "code" string is found.
+        CodeParseError: When the reply holds no valid JSON object.
     """
     body = _strip_fences(text)
     try:
@@ -134,6 +134,22 @@ def parse_codegen_reply(text: str) -> GeneratedCode:
             raise CodeParseError(f"Reply is not valid JSON: {exc.msg}") from exc
     if not isinstance(data, dict):
         raise CodeParseError("Reply is not a JSON object.")
+    return data
+
+
+def parse_codegen_reply(text: str) -> GeneratedCode:
+    """Parse the JSON code-generation reply.
+
+    Args:
+        text: Raw model reply, possibly wrapped in ``` fences or surrounded by prose.
+
+    Returns:
+        The parsed GeneratedCode.
+
+    Raises:
+        CodeParseError: When no JSON object with a non-empty "code" string is found.
+    """
+    data = extract_json_object(text)
     code = data.get("code")
     if not isinstance(code, str) or not code.strip():
         raise CodeParseError('JSON is missing a non-empty "code" string.')

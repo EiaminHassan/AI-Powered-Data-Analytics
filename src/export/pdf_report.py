@@ -120,9 +120,9 @@ def _table(pdf: _ReportPDF, header: list[str], rows: list[list[str]], numeric: l
     pdf.ln(2)
 
 
-def _section(pdf: _ReportPDF, number: int, section: ReportSection, outline: list[str]) -> None:
+def _section(pdf: _ReportPDF, number: int, heading: str, section: ReportSection, outline: list[str]) -> None:
     """One question: heading, filters, narrative, chart, caption, table and optional code."""
-    _heading(pdf, f"Q{number}. {section.question}", 12, outline)
+    _heading(pdf, heading, 12, outline)
     pdf.set_font(FONT, "I", 8)
     pdf.set_text_color(*MUTED)
     pdf.multi_cell(0, 4, f"Filters: {section.filters_text or 'none recorded'}", new_x="LMARGIN", new_y="NEXT")
@@ -170,9 +170,9 @@ def build_pdf_with_outline(content: ReportContent) -> tuple[bytes, list[str]]:
     _heading(pdf, "2. Applied filters", 13, outline)
     pdf.set_font(FONT, "", BODY_SIZE)
     pdf.multi_cell(0, LINE_H, content.filters_text, new_x="LMARGIN", new_y="NEXT")
-    _heading(pdf, "3. Questions and answers", 13, outline)
+    _heading(pdf, f"3. {content.sections_heading}", 13, outline)
     for number, section in enumerate(content.sections, start=1):
-        _section(pdf, number, section, outline)
+        _section(pdf, number, content.section_heading(number, section), section, outline)
     _heading(pdf, "4. Method", 13, outline)
     pdf.set_font(FONT, "", BODY_SIZE)
     pdf.multi_cell(0, LINE_H, content.method_note, new_x="LMARGIN", new_y="NEXT")
