@@ -8,12 +8,12 @@ features compare any two slices of the data (D5) and write a four-part data stor
 
 **Live app:** https://ai-powered-data-analytics-fyv2oqz4m4nhpv6au2v3og.streamlit.app/
 
-![Overview tab](docs/screenshots/app_overview.png)
-![AI Assistant tab](docs/screenshots/app_assistant.png)
-![Advanced tab](docs/screenshots/app_advanced.png)
+![Overview tab](docs/screenshots/overview.png)
+![AI Assistant tab](docs/screenshots/assistant.png)
+![Data Story (Advanced tab)](docs/screenshots/data_story.png)
 
-_(Screenshot placeholders: add these three files to `docs/screenshots/`. Existing chart screenshots:
-`docs/screenshots/monthly_trend.png`, `grouped_bar.png`, `distribution_box.png`, `scatter_margin_discount.png`.)_
+_More chart screenshots: `docs/screenshots/monthly_trend.png`, `grouped_bar.png`, `distribution_box.png`,
+`scatter_margin_discount.png`._
 
 ## Features
 
@@ -64,8 +64,8 @@ benchmarks/            10-question benchmark questions, results and history (v1-
 
 ## Requirements
 
-- Python 3.10 or newer. Tested on Python 3.14.4 locally (WSL2, CPU only); Streamlit Community Cloud with
-  Python 3.14: pending live check.
+- Python 3.10 or newer. Tested on Python 3.14.4 locally (WSL2, CPU only). Tested on Streamlit Community Cloud
+  (2026-12-13, two full demo runs).
 - No GPU needed. An LLM endpoint: a free Groq API key (recommended) or a local Ollama install.
 
 ## Setup

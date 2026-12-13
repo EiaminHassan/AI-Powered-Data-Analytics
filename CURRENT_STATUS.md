@@ -1,16 +1,17 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-13 (Phase 9 verified PASS WITH MINOR ISSUES, review fixes applied, live check pending; 593 passed, 1 skipped)
+Last updated: 2026-12-13 (Phase 9 completed and live verified; milestone M4 reached; next: Phase 10; 593 passed, 1 skipped)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification. Phase 8 (D5 Comparative Analysis, D6 Data Storytelling) built on 2026-12-07 and verified PASS WITH MINOR ISSUES (commit 90cc849); cleanup fixes applied 2026-12-13. Phase 9 (hardening, full testing, deployment readiness, M4) built on 2026-12-13 and verified PASS WITH MINOR ISSUES; review fixes applied the same day; live check pending.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification. Phase 8 (D5 Comparative Analysis, D6 Data Storytelling) built on 2026-12-07 and verified PASS WITH MINOR ISSUES (commit 90cc849); cleanup fixes applied 2026-12-13. Phase 9 (hardening, full testing, deployment readiness, M4) built on 2026-12-13 and verified PASS WITH MINOR ISSUES; review fixes applied the same day; live verified on Streamlit Community Cloud the same day (two full demo runs); milestone M4 reached.
 
 ## Current phase
-Phase 9: Hardening, full testing and deployment readiness (M4). Completed — verified (PASS WITH MINOR ISSUES), live check pending (2026-12-13); review fixes applied the same day.
+Phase 10: Report, demo and Q&A (M5, M6). Not started.
+Previous: Phase 9 completed and live verified on Streamlit Community Cloud (2026-12-13, two full demo runs); milestone M4 reached.
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -23,7 +24,7 @@ Phase 9: Hardening, full testing and deployment readiness (M4). Completed — ve
 | 6 | Dashboard, filters and chart suite | Completed — verified PASS WITH MINOR ISSUES (2026-12-07) | PASS WITH MINOR ISSUES |
 | 7 | AI-driven charts and exports | Completed — verified PASS WITH MINOR ISSUES; review fixes applied, awaiting verification (2026-12-07) | PASS WITH MINOR ISSUES |
 | 8 | Advanced features: Compare (D5) and Data Story (D6) | Verified: PASS WITH MINOR ISSUES (commit 90cc849) | PASS WITH MINOR ISSUES |
-| 9 | Hardening, full testing and deployment (M4) | Completed — verified (PASS WITH MINOR ISSUES), live check pending (2026-12-13) | PASS WITH MINOR ISSUES |
+| 9 | Hardening, full testing and deployment (M4) | Completed — live verified (2026-12-13); M4 reached | PASS WITH MINOR ISSUES |
 | 10 | Report, demo and submission (M5, M6) | Not started | - |
 
 ## Decisions and rationale
@@ -560,7 +561,7 @@ Verdict: PASS WITH MINOR ISSUES. Known limitations:
   tokens, so expect tens of seconds locally.
 
 ## Phase 9: hardening, full testing and deployment readiness (2026-12-13) — milestone M4
-Status: Completed — verified (PASS WITH MINOR ISSUES), live check pending. No new features, chart types or dependencies; no commits.
+Status: Completed — verified (PASS WITH MINOR ISSUES) and live verified on Streamlit Community Cloud (2026-12-13, two full demo runs); milestone M4 reached. No new features, chart types or dependencies; no commits.
 
 ### Phase 9 checklist
 | # | Item | Result | Evidence |
@@ -673,8 +674,8 @@ Design notes:
 - Checks: `pytest -q` -> `593 passed, 1 skipped` (581 + 1 new fallback test + 11 new causal cases).
 
 ### Phase 9 known issues after the review fixes
-- Live check of the deployed app pending (owner to confirm; then change the README "pending live check" line).
-- Three app screenshots still placeholders.
+- Live check: done 2026-12-13 (two full demo runs on Streamlit Community Cloud); README line updated.
+- App screenshots: README now points to `docs/screenshots/overview.png`, `assistant.png`, `data_story.png` (owner adds the files).
 - Causal rewrite is rule-based: subject number is guessed from the head noun (e.g. "Electronics" reads as
   singular); "Due to X, ..." at a sentence start becomes "Associated with X, ...".
 
@@ -866,7 +867,6 @@ Phase 1 checks run on 2026-12-05:
 5. Owner sets GROQ_API_KEY and runs `python -m scripts.run_benchmark --provider groq` to verify the year-scope fix
    against v3 (10/10, 20/20, 20/20); then reviews and commits the fix.
 6. Phase 8 verified PASS WITH MINOR ISSUES (commit 90cc849).
-7. Phase 9 (verified PASS WITH MINOR ISSUES, review fixes applied, live check pending): owner reviews the diff,
-   confirms the live app at the README URL (then replaces "pending live check"), adds the three app screenshots,
-   optionally sets LLM_FALLBACK_MODEL in Streamlit secrets, and commits.
-8. Phase 10: report, demo and submission (NOT STARTED).
+7. Phase 9 completed and live verified (2026-12-13, two full demo runs); milestone M4 reached. Optional: set
+   LLM_FALLBACK_MODEL in Streamlit secrets.
+8. NEXT: Phase 10: report, demo and Q&A (NOT STARTED).
