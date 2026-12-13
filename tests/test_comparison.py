@@ -132,7 +132,7 @@ def test_sidebar_filter_on_compared_dimension_is_ignored(data: pd.DataFrame) -> 
     out = compare(frame, *PRESETS["2023 vs 2024"])
     assert out.error is None and out.kpis_a["all_orders"] > 0
     assert set(frame["Region"].astype(str)) == {"Europe"}
-    assert "except Year" in ignored_filters_note("Year", {"Year": [2024]})
+    assert ignored_filters_note("Year", {"Year": [2024]}) == "Sidebar filters apply, except Year."
     region_frame = comparison_frame(data, {"Country": ["France"]}, "Region")
     assert compare(region_frame, *PRESETS["Europe vs North America"]).error is None
 
@@ -244,3 +244,29 @@ def test_foreign_currency_triggers_reask_and_is_stripped(years) -> None:
     out = run_comparison_narrative(years, client, "All data · realised orders")
     assert any("€" in issue for issue in out.issues) and len(client.calls) == 2
     assert "€" not in out.markdown and "1,641,073.51" in out.markdown and out.check_status == "corrected"
+
+
+def test_filters_note_names_only_active_sidebar_filters() -> None:
+    """"except X" appears only when X is set in the sidebar; otherwise the note is just "Sidebar filters apply."."""
+    assert ignored_filters_note("Year", {}) == "Sidebar filters apply."
+    assert ignored_filters_note("Region", {"Region": [], "Year": [2024]}) == "Sidebar filters apply."
+    assert ignored_filters_note("Region", {"Country": ["France"]}) == "Sidebar filters apply, except Country."
+    assert ignored_filters_note("Region", {"Region": ["Europe"], "Country": ["France"]}) == (
+        "Sidebar filters apply, except Region and Country.")
+
+
+def test_missing_heading_after_reask_is_not_verified(years) -> None:
+    """A heading still missing after the re-ask gives "unverified", never "verified" or "corrected"."""
+    no_heading = GOOD_NARRATIVE.replace("## Likely drivers\n", "")
+    client = FakeClient([no_heading, no_heading])
+    out = run_comparison_narrative(years, client, "All data · realised orders")
+    assert len(client.calls) == 2 and "missing heading '## Likely drivers'" in out.issues
+    assert out.check_status == "unverified"
+
+
+def test_failed_reask_is_not_verified(years) -> None:
+    """A first answer with a problem and a failed re-ask keeps the text but is not "verified"."""
+    no_heading = GOOD_NARRATIVE.replace("## Recommendation\n", "")
+    out = run_comparison_narrative(years, FakeClient([no_heading, LLMRateLimitError("Rate limit reached.")]),
+                                   "All data · realised orders")
+    assert out.markdown and out.check_status == "unverified"

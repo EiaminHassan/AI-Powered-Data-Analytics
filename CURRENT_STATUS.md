@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-07 (Phase 8 built: D5 Compare + D6 Data story; 418 passed, 1 skipped; live Groq check run — awaiting owner verification)
+Last updated: 2026-12-13 (Phase 8 verified PASS WITH MINOR ISSUES; cleanup fixes applied; 422 passed, 1 skipped)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification. Phase 8 (D5 Comparative Analysis, D6 Data Storytelling) built on 2026-12-07; completed — awaiting verification.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification. Phase 8 (D5 Comparative Analysis, D6 Data Storytelling) built on 2026-12-07 and verified PASS WITH MINOR ISSUES; cleanup fixes applied 2026-12-13.
 
 ## Current phase
-Phase 8: Advanced features — Compare (D5) and Data Story (D6). Completed — awaiting verification (2026-12-07). Phase 9 not started.
+Phase 8: Advanced features — Compare (D5) and Data Story (D6). Completed — verified (PASS WITH MINOR ISSUES); cleanup fixes applied 2026-12-13. Phase 9 not started.
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -22,7 +22,7 @@ Phase 8: Advanced features — Compare (D5) and Data Story (D6). Completed — a
 | 5 | Insights, conversation memory and benchmark (M3) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 6 | Dashboard, filters and chart suite | Completed — verified PASS WITH MINOR ISSUES (2026-12-07) | PASS WITH MINOR ISSUES |
 | 7 | AI-driven charts and exports | Completed — verified PASS WITH MINOR ISSUES; review fixes applied, awaiting verification (2026-12-07) | PASS WITH MINOR ISSUES |
-| 8 | Advanced features: Compare (D5) and Data Story (D6) | Completed — awaiting verification (2026-12-07) | - |
+| 8 | Advanced features: Compare (D5) and Data Story (D6) | Completed — verified (PASS WITH MINOR ISSUES) | PASS WITH MINOR ISSUES |
 | 9 | Hardening, full testing and deployment (M4) | Not started | - |
 | 10 | Report, demo and submission (M5, M6) | Not started | - |
 
@@ -487,7 +487,8 @@ Changed:
 
 Design notes:
 - Comparison data = sidebar filters except the compared dimension (Region also ignores Country, Country ignores Region,
-  Sub_Category ignores Category, Year-Quarter ignores Year). The UI says "Sidebar filters apply, except <dimension>."
+  Sub_Category ignores Category, Year-Quarter ignores Year). The UI says "Sidebar filters apply, except <X>." only when X
+  is set in the sidebar (e.g. "except Region and Country."); otherwise "Sidebar filters apply." (since 2026-12-13).
 - KPIs follow the revenue policy: revenue-based KPIs use realised orders, or all orders when the toggle is on (labels say
   which); the return rate always uses all statuses. % difference is relative to B.
 - Narrative facts (the only numbers allowed) use the assistant's formats (money 2 dp with separators, % 1 dp); gaps under 5%
@@ -524,7 +525,26 @@ Design notes:
   the Groq free-tier rate limit on the stories: both fell back to fact bullets with "Narrative unavailable: ... rate limit
   reached" and no traceback (fallback path confirmed live).
 
+### Phase 8 cleanup fixes (2026-12-13)
+- `src/features/grounded.py`: problems are re-checked after the re-ask, headings included. A text that still has
+  problems trimming cannot fix (a missing heading, or a failed re-ask) is now "unverified" instead of "verified" /
+  "corrected"; unsupported numbers/names are still "trimmed". New `strip_internal_labels()` removes fact-pack labels
+  ("(Discount lever)", "[Returns lever]", a leading "Margin lever:").
+- `src/features/storytelling.py`: story title, section text and captions go through `strip_internal_labels()`, so the
+  labels never reach the app or the PDF/Word exports.
+- `src/features/slices.py`: `ignored_filters_note()` names only ignored filters that are set in the sidebar.
+- Tests: `tests/test_comparison.py` (+3: missing heading after re-ask, failed re-ask, filters note),
+  `tests/test_storytelling.py` (+1: labels stripped in the story and its Word export).
+- `pytest -q` -> `422 passed, 1 skipped` (418 + 4 new; the skip is the existing pypdf one). No live LLM run for these fixes.
+
 ### Phase 8 known issues and limitations
+Verdict: PASS WITH MINOR ISSUES. Known limitations:
+- Narrative causality is not checked: the check covers numbers, entity names, currency symbols and required headings,
+  not meaning (e.g. the model may call a driver "consistent with" a fact that does not really support it).
+- Groq free-tier rate limit: rapid reruns (several stories/comparisons within a few minutes) can trigger the fallback
+  ("Narrative unavailable: ... rate limit reached" with fact bullets).
+- Ollama was not tested for Phase 8 (UNVERIFIED).
+
 - The data are synthetic and regions/categories differ little (e.g. Europe vs North America revenue -4.3%, margin 26.5% vs
   27.4%), so comparison narratives often say "similar" or "small". That is the honest result, not a bug.
 - 2024 looks incomplete: orders drop sharply from mid-2024 (Nov 2024 revenue 9,578.44, Dec 3,543.11), so "2023 vs 2024"
@@ -532,8 +552,8 @@ Design notes:
 - All shipping methods average about 11.3-11.5 shipping days, so "Overnight" buys no speed in this dataset; the story's
   shipping lever reflects that.
 - As in Phase 7, the check covers numbers, entity names and (now) currency symbols, not meaning: e.g. the model may call a
-  driver "consistent with" a fact that does not really support it. Fact labels such as "(Discount lever)" sometimes appear
-  in the story text.
+  driver "consistent with" a fact that does not really support it. Fact labels such as "(Discount lever)" that the model
+  copies are now stripped before display and export (2026-12-13).
 - Groq free tier: three full live runs within a few minutes hit the rate limit (fallback shown). In the app each story or
   comparison is cached per filters/slices, so normal use makes one call per new selection.
 - Ollama (3B) was not run for Phase 8 (UNVERIFIED): the story JSON is about 1,500 prompt tokens + up to 1,800 completion
@@ -726,8 +746,6 @@ Phase 1 checks run on 2026-12-05:
    (including `benchmarks/history/v2/`). Owner decision: OLLAMA_KEEP_ALIVE for local demos.
 5. Owner sets GROQ_API_KEY and runs `python -m scripts.run_benchmark --provider groq` to verify the year-scope fix
    against v3 (10/10, 20/20, 20/20); then reviews and commits the fix.
-6. Owner verifies Phase 8 in a browser: Advanced -> Compare (presets "2023 vs 2024", "Europe vs North America",
-   "Electronics vs Home & Kitchen"; try Year = 2024 in the sidebar and check 2023 vs 2024 still works), Advanced -> Data
-   story (Generate, Regenerate, switch tabs and back: no new LLM call), PDF/Word downloads; reviews
-   `docs/samples/compare_2023_vs_2024.*` and `docs/samples/story_all_data.*`; then commits.
+6. Phase 8 verified PASS WITH MINOR ISSUES. Owner reviews the 2026-12-13 cleanup diff (grounded status, lever labels,
+   compare note) and commits.
 7. Phase 9: hardening, full testing and deployment (NOT STARTED).

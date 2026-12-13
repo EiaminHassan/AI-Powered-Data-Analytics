@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
-from src.features.grounded import currency_problems, strip_foreign_currency
+from src.features.grounded import currency_problems, strip_foreign_currency, strip_internal_labels
 from src.features.story_charts import CHART_MENU, SECTION_CHARTS, build_story_chart
 from src.llm.answer_step import timed_call
 from src.llm.feature_prompts import STORY_KEYS, STORY_TITLES, build_feature_correction_messages, build_story_messages
@@ -225,10 +225,10 @@ def _section(part: dict[str, str], ctx: GroundingContext, status: str, df: pd.Da
     key = part["key"]
     allowed = SECTION_CHARTS[key]
     chart_id = part.get("chart_id", "") if part.get("chart_id") in allowed else allowed[0]
-    body = INLINE_BULLET_RE.sub("\n- ", strip_foreign_currency(part["markdown"].strip()))
+    body = INLINE_BULLET_RE.sub("\n- ", strip_internal_labels(strip_foreign_currency(part["markdown"].strip())))
     if not find_unsupported(body, ctx).ok:
         body, status = trim_narrative(body, ctx, STORY_TITLES[key]), "trimmed"
-    caption = strip_foreign_currency(part.get("chart_caption", "").strip())
+    caption = strip_internal_labels(strip_foreign_currency(part.get("chart_caption", "").strip()))
     if not caption or not find_unsupported(caption, ctx).ok:
         caption = f"{CHART_MENU[chart_id][0]}, computed from the filtered data."
     chart = build_story_chart(chart_id, df, all_df, caption)
@@ -295,7 +295,7 @@ def run_story(filtered_df: pd.DataFrame, all_status_df: pd.DataFrame, client: Ch
     if isinstance(parsed, str):
         _fallback(out, filtered_df, all_status_df, f"The story reply was not valid JSON twice ({parsed}).")
     else:
-        title = parsed[0]["markdown"]
+        title = strip_internal_labels(parsed[0]["markdown"])
         out.title = title if title and find_unsupported(title, ctx).ok else f"Data story: {filters_text}"
         out.sections = [_section(part, ctx, status, filtered_df, all_status_df) for part in parsed[1:]]
         order = ("verified", "corrected", "trimmed")

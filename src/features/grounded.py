@@ -3,7 +3,8 @@
 Shared by D5 (comparison narrative) and D6 (story sections). It reuses the assistant's grounding check
 (src.llm.grounding.find_unsupported, the engine behind src.llm.facts.verify_narrative), its call timer
 (src.llm.answer_step.timed_call) and its trimming (src.llm.narrative_trim.trim_narrative), so the check status
-means the same thing everywhere: "verified", "corrected" (passed after one re-ask) or "trimmed".
+means the same thing everywhere: "verified", "corrected" (passed after one re-ask) or "trimmed". A text that still
+has problems after the re-ask that trimming cannot fix (a missing heading, or the re-ask itself failed) is "unverified".
 """
 
 from __future__ import annotations
@@ -26,6 +27,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 FOREIGN_CURRENCY_RE = re.compile(r"[€£¥₹]\s?(?=\d)")  # the dataset is in USD
+_LABEL = r"(?:Discount|Margin|Returns?|Shipping)\s+lever"
+INLINE_LABEL_RE = re.compile(rf"\s*[(\[]\s*{_LABEL}s?\s*[)\]]", re.IGNORECASE)  # internal fact-pack labels
+PREFIX_LABEL_RE = re.compile(rf"(?<![\w-]){_LABEL}\s*[:\u2013\u2014-]\s*(\w?)")  # as copied from the facts
 
 
 def currency_problems(md: str) -> list[str]:
@@ -50,6 +54,21 @@ def strip_foreign_currency(md: str) -> str:
         The text without those symbols.
     """
     return FOREIGN_CURRENCY_RE.sub("", md)
+
+
+def strip_internal_labels(md: str) -> str:
+    """Remove the fact-pack labels ("Discount lever", "Margin lever", ...) that the model sometimes copies.
+
+    Handles "(Discount lever)", "[Discount lever]" and a leading "Discount lever:" / "Discount lever -" (the next
+    word is then capitalised).
+
+    Args:
+        md: Story text or caption.
+
+    Returns:
+        The text without those labels.
+    """
+    return INLINE_LABEL_RE.sub("", PREFIX_LABEL_RE.sub(lambda m: m.group(1).upper(), md))
 
 
 @dataclass
@@ -97,7 +116,8 @@ def write_grounded(client: ChatClient, messages: list[dict[str, str]], ctx: Grou
 
     Returns:
         A GroundedText. When the first call fails, .error holds "Narrative unavailable: <reason>" and
-        .markdown is None; a failed re-ask keeps the trimmed first answer.
+        .markdown is None; a failed re-ask keeps the (trimmed) first answer. The status is "verified" only when
+        the first answer had no problems; problems left after the re-ask give "trimmed" or "unverified".
     """
     out = GroundedText()
     try:
@@ -114,9 +134,10 @@ def write_grounded(client: ChatClient, messages: list[dict[str, str]], ctx: Grou
         except LLMError as exc:
             logger.info("narrative re-ask failed: %s", exc)
             second = None
-        if second is not None:
-            body, out.check_status = second, "corrected"
+        body, out.check_status = (second, "corrected") if second is not None else (first, "unverified")
         if not find_unsupported(body, ctx).ok:  # still ungrounded: remove the unsupported lines
             body, out.check_status = trim_narrative(body, ctx, fallback_headline), "trimmed"
+        elif _problems(strip_foreign_currency(body), ctx, headings):  # e.g. a required heading still missing
+            out.check_status = "unverified"
     out.markdown = normalize_markdown(strip_foreign_currency(body))
     return out

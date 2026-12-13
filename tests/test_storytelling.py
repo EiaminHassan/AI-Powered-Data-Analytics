@@ -16,6 +16,7 @@ from src.data.loader import load_dataset
 from src.export.docx_report import build_docx
 from src.export.feature_reports import build_story_report
 from src.export.pdf_report import build_pdf_with_outline
+from src.features.grounded import strip_internal_labels
 from src.features.story_charts import CHART_MENU, SECTION_CHARTS, build_story_chart
 from src.features.storytelling import FALLBACK_NOTE, build_story_facts, parse_story_reply, run_story
 from src.llm.feature_prompts import STORY_KEYS, STORY_TITLES
@@ -186,3 +187,17 @@ def test_inline_bullets_are_split(realised: pd.DataFrame, data: pd.DataFrame) ->
     out = run_story(realised, data, FakeClient([story_json(texts={"recommendations": one_line})]), FILTERS)
     lines = [line for line in out.sections[3].markdown.splitlines() if line.strip()]
     assert len(lines) == 2 and all(line.startswith("- ") for line in lines)
+
+
+def test_internal_lever_labels_are_stripped(realised: pd.DataFrame, data: pd.DataFrame) -> None:
+    """Fact-pack labels such as "(Discount lever)" never reach the displayed or exported story."""
+    text = ("- Cap discounts at 30% (Discount lever): orders with a 40-50% discount lose money in 85.0% of cases.\n"
+            "- Margin lever: Electronics holds 64.3% of revenue.")
+    out = run_story(realised, data, FakeClient([story_json(texts={"recommendations": text})]), FILTERS)
+    rec = out.sections[3].markdown
+    assert "lever" not in rec.lower() and "85.0%" in rec and "- Electronics holds 64.3%" in rec
+    doc = Document(io.BytesIO(build_docx(build_story_report(out, load_dataset(), SETTINGS))))
+    assert "85.0%" in "\n".join(p.text for p in doc.paragraphs)
+    assert not any("lever" in p.text.lower() for p in doc.paragraphs)
+    assert strip_internal_labels("Watch returns [Returns lever].") == "Watch returns."
+    assert strip_internal_labels("the discount lever: keep it") == "the discount lever: keep it"  # prose kept

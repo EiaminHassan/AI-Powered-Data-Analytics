@@ -131,21 +131,19 @@ def comparison_frame(data: pd.DataFrame, selections: dict[str, list[Any]], dimen
 
 
 def ignored_filters_note(dimension: str, selections: dict[str, list[Any]]) -> str:
-    """The UI sentence that says which sidebar filters the comparison ignores.
+    """The UI sentence that says which active sidebar filters the comparison ignores.
 
     Args:
         dimension: The compared dimension.
         selections: Sidebar selections as column -> values.
 
     Returns:
-        E.g. "Sidebar filters apply, except Region (and Country)." or "Sidebar filters apply."
+        "Sidebar filters apply, except Region." (only filters that are set in the sidebar are named,
+        e.g. "except Region and Country.") or "Sidebar filters apply." when none of them is set.
     """
     ignored = IGNORED_FILTERS.get(dimension, (dimension,))
-    names = [DIMENSION_LABELS.get(c, c) for c in ignored]
     active = [DIMENSION_LABELS.get(c, c) for c in ignored if selections.get(c)]
-    extra = f" (and {', '.join(names[1:])})" if len(names) > 1 else ""
-    note = f"Sidebar filters apply, except {names[0]}{extra}."
-    return f"{note} Ignored here: {', '.join(active)}." if active else note
+    return f"Sidebar filters apply, except {' and '.join(active)}." if active else "Sidebar filters apply."
 
 
 def kpis(slice_df: pd.DataFrame, include_all_statuses: bool = False) -> dict[str, float]:
