@@ -1,16 +1,16 @@
 # CURRENT_STATUS.md
 
-Last updated: 2026-12-13 (Phase 8 verified PASS WITH MINOR ISSUES; cleanup fixes applied; 422 passed, 1 skipped)
+Last updated: 2026-12-13 (Phase 9 verified PASS WITH MINOR ISSUES, review fixes applied, live check pending; 593 passed, 1 skipped)
 
 ## Objective
 Build a deployed Streamlit app that meets every marking criterion of the AI-Powered Data Analytics capstone
 (Tasks A-D, 8 marks) and supports the report, demo and Q&A (5 marks). See CLAUDE.md for the stack and rules.
 
 ## Overall status
-Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification. Phase 8 (D5 Comparative Analysis, D6 Data Storytelling) built on 2026-12-07 and verified PASS WITH MINOR ISSUES; cleanup fixes applied 2026-12-13.
+Plan approved by owner on 2026-12-05. Phase 1 scaffold built and verified on 2026-12-05 (PASS WITH MINOR ISSUES). Phase 2 built and verified on 2026-12-05 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 3 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); Task A complete, milestone M2 reached. Phase 4 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied the same day. Phase 5 built and verified on 2026-12-06 (PASS WITH MINOR ISSUES); review fixes applied 2026-12-07; Task B complete, milestone M3 reached. Phase 6 built and verified on 2026-12-07 (PASS WITH MINOR ISSUES); chart polish fixes applied the same day. Phase 7 built on 2026-12-07 (C3, C4), verified PASS WITH MINOR ISSUES and committed; review fixes applied the same day, awaiting owner verification. Phase 8 (D5 Comparative Analysis, D6 Data Storytelling) built on 2026-12-07 and verified PASS WITH MINOR ISSUES (commit 90cc849); cleanup fixes applied 2026-12-13. Phase 9 (hardening, full testing, deployment readiness, M4) built on 2026-12-13 and verified PASS WITH MINOR ISSUES; review fixes applied the same day; live check pending.
 
 ## Current phase
-Phase 8: Advanced features — Compare (D5) and Data Story (D6). Completed — verified (PASS WITH MINOR ISSUES); cleanup fixes applied 2026-12-13. Phase 9 not started.
+Phase 9: Hardening, full testing and deployment readiness (M4). Completed — verified (PASS WITH MINOR ISSUES), live check pending (2026-12-13); review fixes applied the same day.
 
 ## Phase tracker
 | Phase | Name | Status | Verdict |
@@ -22,8 +22,8 @@ Phase 8: Advanced features — Compare (D5) and Data Story (D6). Completed — v
 | 5 | Insights, conversation memory and benchmark (M3) | Completed — verified PASS WITH MINOR ISSUES (2026-12-06) | PASS WITH MINOR ISSUES |
 | 6 | Dashboard, filters and chart suite | Completed — verified PASS WITH MINOR ISSUES (2026-12-07) | PASS WITH MINOR ISSUES |
 | 7 | AI-driven charts and exports | Completed — verified PASS WITH MINOR ISSUES; review fixes applied, awaiting verification (2026-12-07) | PASS WITH MINOR ISSUES |
-| 8 | Advanced features: Compare (D5) and Data Story (D6) | Completed — verified (PASS WITH MINOR ISSUES) | PASS WITH MINOR ISSUES |
-| 9 | Hardening, full testing and deployment (M4) | Not started | - |
+| 8 | Advanced features: Compare (D5) and Data Story (D6) | Verified: PASS WITH MINOR ISSUES (commit 90cc849) | PASS WITH MINOR ISSUES |
+| 9 | Hardening, full testing and deployment (M4) | Completed — verified (PASS WITH MINOR ISSUES), live check pending (2026-12-13) | PASS WITH MINOR ISSUES |
 | 10 | Report, demo and submission (M5, M6) | Not started | - |
 
 ## Decisions and rationale
@@ -559,6 +559,125 @@ Verdict: PASS WITH MINOR ISSUES. Known limitations:
 - Ollama (3B) was not run for Phase 8 (UNVERIFIED): the story JSON is about 1,500 prompt tokens + up to 1,800 completion
   tokens, so expect tens of seconds locally.
 
+## Phase 9: hardening, full testing and deployment readiness (2026-12-13) — milestone M4
+Status: Completed — verified (PASS WITH MINOR ISSUES), live check pending. No new features, chart types or dependencies; no commits.
+
+### Phase 9 checklist
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| 1a | D5/D6 check never "verified" with a missing heading; re-check after re-ask | Already present | `src/features/grounded.py:140` (`_problems` re-run -> "unverified"); `tests/test_comparison.py::test_missing_heading_after_reask_is_not_verified`, `::test_failed_reask_is_not_verified` |
+| 1b | Causal wording flagged or rewritten | **Was missing (prompt only) — fixed** | `soften_causal_wording()` / `clean_display_text()` in `src/features/grounded.py`, used by `write_grounded` and the story sections/captions/title; `tests/test_app_states.py::test_causal_wording_rewritten` (6 cases) |
+| 1c | Internal labels stripped before display and export | Already present | `src/features/storytelling.py:229,232,300`; `tests/test_storytelling.py::test_internal_lever_labels_are_stripped` |
+| 1d | "except <dimension>" only for active sidebar filters | Already present | `src/features/slices.py:133` `ignored_filters_note`; `tests/test_comparison.py::test_filters_note_names_only_active_sidebar_filters` |
+| 1e | Phase 8 shown as verified | Done | Phase tracker row 8 -> "Verified: PASS WITH MINOR ISSUES (commit 90cc849)" |
+| 2 | Groq 429 / transient errors / fallback model / 4-call cap | Done | `src/llm/llm_client.py`, `src/llm/call_policy.py`, `src/llm/llm_errors.py`; `tests/test_llm_resilience.py` (19 tests) |
+| 3 | Bare 1x1 label re-ask (existing retry slot) | Done; benchmark v4 run | `src/llm/label_retry.py`, `src/llm/pipeline.py`; `tests/test_label_retry_and_guard.py` |
+| 4 | Error-path sweep | Done | empty reply, truncation retry, timeout with elapsed time, 401, Ollama unreachable, no LLM settings, empty filters (5 places), >1,000 chars, non-English / off-topic: `tests/test_llm_resilience.py`, `tests/test_label_retry_and_guard.py`, `tests/test_app_states.py` |
+| 5 | Secret safety | Done | masking `__repr__` on `LLMSettings` and `LLMClient`; `tests/test_secrets.py` (AST scan of print/log/st calls); `.env.example` lists all 12 variables; CLAUDE.md rule added |
+| 6 | Docstring / type-hint sweep | Done (0 findings) | `tests/test_code_quality.py`; `scripts/inspect_dataset.py` 355 -> 209 lines (split into `scripts/dataset_checks.py`; `docs/data_facts.md` md5 unchanged) |
+| 7 | docs/security.md (NFR-17) | Done | generated by `scripts/build_security_doc.py` from the sandbox constants; `tests/test_security_doc.py` (doc up to date, names only real rules, every rule rejects a sample: 89 cases) |
+| 8 | requirements (NFR-18) | Done | all 11 pins equal the installed versions; `requirements-lock.txt` (59 packages) from a fresh /tmp venv |
+| 9 | README rewrite (NFR-19) | Done | live URL is `<LIVE_URL>` (owner to supply); screenshot placeholders `docs/screenshots/app_{overview,assistant,advanced}.png` |
+| 10 | Performance re-check (A4.1) | PASS | `docs/performance.md` (see below) |
+| 11 | Fresh-clone test | PASS | see below |
+| 12 | Docs and status | Done | this section, HANDOFF.md |
+| 13 | Final summary | Done | owner actions in "Next tasks" |
+
+### Phase 9 files
+Created: `src/llm/call_policy.py` (per-action call budget, status hook, Retry-After parsing), `src/llm/llm_errors.py`
+(error classes moved from llm_client, re-exported there; + LLMAuthError, LLMServerError, LLMBudgetError),
+`src/llm/label_retry.py`, `src/llm/question_guard.py`, `scripts/build_security_doc.py`, `scripts/dataset_checks.py`,
+`scripts/perf_app.py`, `docs/security.md`, `requirements-lock.txt`, `benchmarks/history/v3/` (copy of the v3 results),
+`tests/test_llm_resilience.py`, `tests/test_label_retry_and_guard.py`, `tests/test_app_states.py`, `tests/test_secrets.py`,
+`tests/test_code_quality.py`, `tests/test_security_doc.py`.
+Changed: `src/config.py` (`fallback_model`, masked `__repr__`, `mask_secret`, `llm_setup_hint`), `src/llm/llm_client.py`
+(retries, fallback, budget, 401/5xx/timeout messages), `src/llm/pipeline.py` (`@with_call_budget`, question guard,
+bare-label re-ask, `label_retried`), `src/llm/answer_step.py` (re-ask only within budget; `fallback_note`; model/fallback
+recorded per call), `src/llm/insights.py`, `src/features/comparison.py`, `src/features/storytelling.py`,
+`src/features/grounded.py`, `src/ui/tab_assistant.py` (status line, setup hint, empty state, fallback label),
+`src/ui/tab_advanced.py`, `src/ui/advanced_widgets.py`, `src/ui/tab_overview.py`, `src/ui/tab_explore.py`, `src/ui/filters.py`
+(`show_empty_state`), `scripts/inspect_dataset.py`, `scripts/run_benchmark.py` (baseline v3; marks a provider that was not
+re-run), `scripts/benchmark_performance.py`, `tests/test_llm_client.py` (no-op sleep), `.env.example`, `CLAUDE.md`, `README.md`,
+`benchmarks/results.md`, `benchmarks/results_ollama.json`, `docs/performance.md`.
+
+Design notes:
+- Budget: every HTTP attempt counts; one question / preset report / comparison narrative / story makes at most 4 calls.
+  The codegen retry and the bare-label re-ask need room for themselves plus the answer (`can_afford(2)`); the answer re-ask
+  needs 1 (otherwise the first answer is trimmed). After the fallback model answered once, later calls of the same action
+  go straight to it.
+- 429: wait = Retry-After header, else "try again in 7.66s" in the message; waited only when <= 20 s. Unknown wait -> no
+  wait-retry (straight to the fallback / friendly message). Connection errors and 5xx: one retry after 2 s. Truncated
+  reply: one retry with twice the max tokens. Timeouts and 401 are not retried.
+- Setup hint: the LLM counts as configured when LLM_PROVIDER is set and, for non-Ollama providers, LLM_API_KEY too.
+  Without it: Overview/Explore work, Assistant shows the hint (no chat input), Compare shows KPIs/charts without a
+  narrative, Story shows the hint.
+- Question guard (no LLM call): > 1,000 chars; > 30% non-Latin letters or >= 2 common es/fr/de/pt words outnumbering
+  English ones 2:1; explicit creative / general-knowledge requests ("write me a poem", "weather").
+
+### Phase 9 checks run on 2026-12-13
+- `pytest -q` -> `581 passed, 1 skipped` (422 before + 159 new; the skip is the existing pypdf one).
+- Benchmark v4 (`python -m scripts.run_benchmark --provider all`): **Groq skipped — GROQ_API_KEY was not set in the
+  environment** (the report now says "not re-run (results below are still v3)" instead of comparing v3 with itself).
+  Ollama qwen2.5-coder:3b: accuracy 8/10 -> **9/10**, completeness 19/20 -> 20/20, format 20/20 -> 20/20, median
+  25.2 s -> 36.7 s. Q5 ("Which payment method is used most often?") was a bare "Debit Card" in v3 and is now fixed by
+  the "codegen label retry" (Debit Card, 1,486 orders). Q4 (average VIP discount) still fails as in v3. The slower
+  median is not a regression measurement: the run shared the CPU with pytest runs, and Q1 included the ~60 s cold
+  model load (89.3 s).
+- Performance (`python -m scripts.benchmark_performance`): filtered aggregation warm median 4.50 ms, p95 5.51 ms
+  (target < 500 ms: PASS); CSV load 29.5 ms, Parquet 8.3 ms; cold start: server healthy after 0.87 s, first full
+  script run in a fresh process 2.94 s; Compare presets 12.4 / 16.6 / 14.8 ms; story facts 41.2 ms; LLM-free story
+  (facts + 4 charts) 764.2 ms.
+- Fresh clone (`git clone` of the local repo into /tmp/fresh_clone, then the uncommitted Phase 9 working tree applied
+  on top because nothing is committed yet; no `.env`, LLM variables unset): new venv (Python 3.14.4),
+  `pip install -r requirements.txt` exit 0, `pytest -q` -> `581 passed, 1 skipped in 33.36s`; headless
+  `streamlit run app.py`: `/_stcore/health` -> `ok`, `/` -> HTTP 200, no traceback in the log; AppTest: no exceptions,
+  tabs Overview/Explore/AI Assistant/Advanced, 11 metrics, setup hint shown, no chat input. /tmp/fresh_clone deleted.
+- requirements-lock.txt: a fresh resolve picks 8 transitive packages slightly newer than the dev `.venv` (altair 6.4.0,
+  httpcore2/httpx2 2.18.1, idna 3.22, narwhals 2.31.0, protobuf 7.37.0, pydeck 0.9.4, uvicorn 0.56.0); the fresh-clone
+  run above used exactly those and passed.
+
+### Phase 9 known issues
+- Resolved in the review fixes: Groq benchmark v4 was not run (GROQ_API_KEY unset; the key was in LLM_API_KEY).
+  Now run (10/10, 20/20, 20/20) and the live 429 wait-and-retry path was exercised 14 times.
+- The 3B model followed the label re-ask literally once, renaming `Payment_Method` to `Label` in Q5's result (answer
+  correct). The re-ask text is the one specified for Phase 9; adding "keep the dataset's column names" is an option.
+- Causal rewrite is word-based: "Discounts led to losses" -> "Discounts is associated with losses" (grammar not adjusted).
+- The question guard is a small word list: unusual off-topic or non-English phrasing can pass; it never blocks the
+  benchmark questions or short follow-ups (tested).
+- The status line ("Groq rate limit reached — retrying in N s…") was tested through the status hook with mocks; it was
+  not seen live in a browser (UNVERIFIED).
+- File sizes over 300 lines (all <= 350, no split required): `src/features/storytelling.py` 306,
+  `src/export/report_content.py` 304, `tests/test_charts.py` 327.
+
+### Phase 9 review fixes (2026-12-13, after the PASS WITH MINOR ISSUES verdict)
+- Groq benchmark key: `get_groq_settings()` (`src/config.py`) now falls back to LLM_API_KEY / LLM_MODEL /
+  LLM_REASONING_EFFORT when GROQ_API_KEY is unset and LLM_PROVIDER=groq (GROQ_* still win; an Ollama app key is
+  never used). `scripts/run_benchmark.py` skip message and docstring, README variable table and `.env.example`
+  comment updated. Test: `tests/test_llm_client.py::test_groq_settings_fall_back_to_app_settings`;
+  `test_groq_settings` now clears LLM_PROVIDER first (the local .env sets it to groq).
+- Benchmark v4, Groq (`python -m scripts.run_benchmark --provider groq`, openai/gpt-oss-120b): accuracy **10/10**,
+  completeness **20/20**, format **20/20**, median **6.6 s** (v3: 10/10, 20/20, 20/20, 1.8 s) — no score regression.
+  The slower median is rate-limit waiting, not the pipeline: the run hit 14 live Groq 429s; the client waited the
+  Retry-After (5-14 s) and retried (this time is now inside the question, whereas v3 rerun rate-limited questions
+  after 60 s and did not count the wait); Q4 still needed the script's 60 s rerun once. This is also the first live
+  check of the 429 wait-and-retry path. `benchmarks/results.md` now has v3 -> v4 for both models; v3 kept in
+  `benchmarks/history/v3/` (unchanged).
+- Causal wording (`src/features/grounded.py`): whole-clause rewrite instead of word swaps. The verb agrees with its
+  subject and keeps its tense ("Discounts led to losses." -> "Discounts were associated with losses."; "The drop was
+  due to X." -> "The drop was associated with X."; "This has caused a gap." -> "This has been associated with a gap.");
+  after a verb, "due to" becomes ", which is associated with" ("Revenue fell, which is associated with coverage.");
+  after a noun, "due to" / "caused by" become "associated with". "causes of" (a noun) is left alone.
+  `tests/test_app_states.py::test_causal_wording_rewritten` now asserts 17 corrected sentences.
+- README: live URL and repository URL set (clone folder `AI-Powered-Data-Analytics`); Streamlit Cloud line says
+  "pending live check"; Ollama score 9/10 (v4) everywhere; Groq "10/10 in v4"; screenshot placeholders kept.
+- Checks: `pytest -q` -> `593 passed, 1 skipped` (581 + 1 new fallback test + 11 new causal cases).
+
+### Phase 9 known issues after the review fixes
+- Live check of the deployed app pending (owner to confirm; then change the README "pending live check" line).
+- Three app screenshots still placeholders.
+- Causal rewrite is rule-based: subject number is guessed from the head noun (e.g. "Electronics" reads as
+  singular); "Due to X, ..." at a sentence start becomes "Associated with X, ...".
+
 ## Phase 4: files created / changed (2026-12-06)
 - `src/config.py`: `DEFAULT_CONTEXT_TOKENS = 8192`, `CONTEXT_WARNING_RATIO = 0.85`, `GROQ_BASE_URL`, `DEFAULT_GROQ_MODEL`,
   `get_context_tokens()` (LLM_CONTEXT_TOKENS), `get_groq_settings()` (None without GROQ_API_KEY). `get_llm_settings()` unchanged.
@@ -723,8 +842,8 @@ Verdict: PASS WITH MINOR ISSUES. Known limitations:
 - Python 3.14 is used locally. Streamlit Community Cloud must be set to the same version in Advanced settings; confirm it is offered.
 
 ## Deferred items (from Phase 1 review, 2026-12-05)
-- README: add the Python 3.10+ requirement and Ollama setup notes (Phase 9).
-- requirements: pin transitive dependencies for reproducible installs (Phase 9).
+- README: add the Python 3.10+ requirement and Ollama setup notes (Phase 9). Done 2026-12-13.
+- requirements: pin transitive dependencies for reproducible installs (Phase 9). Done 2026-12-13: `requirements-lock.txt`.
 - Streamlit Cloud Python version check (Phase 6 smoke deploy).
 - Decided: `data/raw/ecommerce_sales_dataset.csv` is committed intentionally (not git-ignored).
 
@@ -746,6 +865,8 @@ Phase 1 checks run on 2026-12-05:
    (including `benchmarks/history/v2/`). Owner decision: OLLAMA_KEEP_ALIVE for local demos.
 5. Owner sets GROQ_API_KEY and runs `python -m scripts.run_benchmark --provider groq` to verify the year-scope fix
    against v3 (10/10, 20/20, 20/20); then reviews and commits the fix.
-6. Phase 8 verified PASS WITH MINOR ISSUES. Owner reviews the 2026-12-13 cleanup diff (grounded status, lever labels,
-   compare note) and commits.
-7. Phase 9: hardening, full testing and deployment (NOT STARTED).
+6. Phase 8 verified PASS WITH MINOR ISSUES (commit 90cc849).
+7. Phase 9 (verified PASS WITH MINOR ISSUES, review fixes applied, live check pending): owner reviews the diff,
+   confirms the live app at the README URL (then replaces "pending live check"), adds the three app screenshots,
+   optionally sets LLM_FALLBACK_MODEL in Streamlit secrets, and commits.
+8. Phase 10: report, demo and submission (NOT STARTED).

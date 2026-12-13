@@ -2,7 +2,9 @@
 
 Phase 1: the LLM returns JSON {columns_used, code, explanation} (json_mode).
 Phase 2: the code is validated and executed in the sandbox; on bad JSON, unsafe code or an
-         execution error the LLM gets exactly one retry with the error message.
+         execution error the LLM gets exactly one retry with the error message. The same single slot is used
+         when a ranking question ("which region has the highest ...") got only a bare 1x1 label back: the code
+         step is re-asked once for the label plus its measured value (src.llm.label_retry).
 Phase 3 (src.llm.answer_step): the auto chart is chosen from the result (no LLM); FACTS are computed from
          the result by code; the LLM writes a Markdown answer using only numbers from the result table or FACTS
          and ends it with a "Caption:" line. The narrative is checked (numbers and entity names); a failed check
@@ -10,7 +12,9 @@ Phase 3 (src.llm.answer_step): the auto chart is chosen from the result (no LLM)
          "verified" / "corrected" / "trimmed"). Ungrounded captions fall back to a data-built caption.
 Every LLM call's prompt/completion tokens and seconds are recorded in PipelineResult.llm_calls.
 An optional DataScope tells the LLM which sidebar filters are already applied; an empty frame is
-answered with NO_MATCH_MESSAGE without calling the LLM.
+answered with NO_MATCH_MESSAGE without calling the LLM; too long, non-English and off-topic questions get a
+polite refusal (src.llm.question_guard) without an LLM call. One question makes at most 4 LLM calls in total,
+client retries included (src.llm.call_policy).
 Expected failures never raise: they are reported in PipelineResult.error.
 """
 
@@ -26,8 +30,11 @@ import pandas as pd
 
 from src.data.schema import DatasetSchema
 from src.llm.answer_step import ANSWER_MAX_TOKENS, CAPTION_MAX_WORDS, add_time, run_answer_step, timed_call  # noqa: F401
+from src.llm.call_policy import can_afford, with_call_budget
+from src.llm.label_retry import asks_for_ranking, build_label_retry_messages, is_bare_label
 from src.llm.llm_client import LLMError, LLMResponse
 from src.llm.prompts import DataScope, build_codegen_messages, build_retry_messages  # noqa: F401 - DataScope re-exported
+from src.llm.question_guard import screen_question
 from src.llm.sandbox import SandboxExecutionError, SandboxTimeoutError, UnsafeCodeError, execute_code
 from src.viz.auto_chart import ChartSpec
 
@@ -92,6 +99,7 @@ class PipelineResult:
     check_status: str = ""
     check_issues: list[str] = field(default_factory=list)
     llm_calls: list[dict[str, Any]] = field(default_factory=list)
+    label_retried: bool = False
 
 
 def _strip_fences(text: str) -> str:
@@ -170,10 +178,26 @@ def prepare_dataframe_for_llm(df_clean: pd.DataFrame) -> pd.DataFrame:
     return df_clean.drop(columns=[c for c in LLM_ONLY_COLUMNS_TO_DROP if c in df_clean.columns])
 
 
+def _keep(out: PipelineResult, generated: GeneratedCode, result: pd.DataFrame) -> None:
+    """Store a working code reply and its result in `out`."""
+    out.columns_used, out.code, out.explanation = generated.columns_used, generated.code, generated.explanation
+    out.result = result
+
+
+def _wants_label_retry(question: str, result: pd.DataFrame, attempt: int) -> bool:
+    """A bare label answered a ranking question and the retry slot (plus the answer call) is still free."""
+    return attempt < MAX_ATTEMPTS and is_bare_label(result) and asks_for_ranking(question) and can_afford(2)
+
+
 def _generate_and_run(question: str, df: pd.DataFrame, schema: DatasetSchema, client: ChatClient,
                       out: PipelineResult, history: list[dict[str, str]] | None = None,
                       scope: DataScope | None = None, filters_changed: bool = False) -> None:
     """Phases 1 and 2 with one retry; fills out.code/columns/result or out.error.
+
+    The single retry slot is used either for an error (bad JSON, unsafe code, execution error) or, after a
+    successful run that returned only a label for a ranking question, for the bare-label re-ask. When that re-ask
+    fails or also returns a bare label, the first working result is kept. A retry is only made when the call
+    budget still has room for it and the answer call.
 
     Args:
         question: User question.
@@ -189,33 +213,50 @@ def _generate_and_run(question: str, df: pd.DataFrame, schema: DatasetSchema, cl
         LLMError: Propagated to run_question, which turns it into out.error.
     """
     messages = build_codegen_messages(question, schema, history, scope=scope, filters_changed=filters_changed)
+    kept: tuple[GeneratedCode, pd.DataFrame] | None = None  # bare-label result kept while its re-ask runs
     for attempt in range(1, MAX_ATTEMPTS + 1):
         out.attempts = attempt
         start = time.perf_counter()
-        step = "codegen" if attempt == 1 else "codegen retry"
-        reply = timed_call(out, client, step, messages, CODEGEN_MAX_TOKENS, json_mode=True)
+        step = "codegen" if attempt == 1 else ("codegen label retry" if kept else "codegen retry")
+        try:
+            reply = timed_call(out, client, step, messages, CODEGEN_MAX_TOKENS, json_mode=True)
+        except LLMError:
+            if kept is None:
+                raise
+            _keep(out, *kept)
+            return
         add_time(out, "codegen", start)
         start = time.perf_counter()
         try:
             generated = parse_codegen_reply(reply.text)
             out.columns_used, out.code, out.explanation = generated.columns_used, generated.code, generated.explanation
-            out.result = execute_code(generated.code, df)
+            result = execute_code(generated.code, df)
             add_time(out, "execute", start)
-            return
-        except SandboxTimeoutError as exc:
-            add_time(out, "execute", start)
-            out.error = f"The generated code took too long to run ({exc}). Try a simpler question."
-            return
-        except (CodeParseError, UnsafeCodeError, SandboxExecutionError) as exc:
+        except (CodeParseError, UnsafeCodeError, SandboxExecutionError, SandboxTimeoutError) as exc:
             add_time(out, "execute", start)
             logger.info("attempt %d failed: %s", attempt, exc)
-            if attempt < MAX_ATTEMPTS:
+            if kept is not None:  # the label re-ask broke: keep the first, working answer
+                _keep(out, *kept)
+                return
+            if isinstance(exc, SandboxTimeoutError):
+                out.error = f"The generated code took too long to run ({exc}). Try a simpler question."
+                return
+            if attempt < MAX_ATTEMPTS and can_afford(2):
                 out.retried = True
                 messages = build_retry_messages(messages, reply.text, str(exc))
                 continue
-            out.error = f"Sorry, I could not produce working analysis code for this question after a retry. ({exc})"
+            after = " after a retry" if out.retried else ""
+            out.error = f"Sorry, I could not produce working analysis code for this question{after}. ({exc})"
+            return
+        _keep(out, generated, result)
+        if _wants_label_retry(question, result, attempt):
+            kept, out.retried, out.label_retried = (generated, result), True, True
+            messages = build_label_retry_messages(messages, reply.text)
+            continue
+        return
 
 
+@with_call_budget
 def run_question(question: str, df: pd.DataFrame, schema: DatasetSchema, client: ChatClient,
                  history: ConversationMemory | None = None, scope: DataScope | None = None) -> PipelineResult:
     """Answer a plain-English question about the DataFrame.
@@ -230,12 +271,14 @@ def run_question(question: str, df: pd.DataFrame, schema: DatasetSchema, client:
 
     Returns:
         A PipelineResult; on failure .error holds a friendly message and earlier outputs are kept.
-        An empty df gives .error == NO_MATCH_MESSAGE and no LLM call.
+        An empty df gives .error == NO_MATCH_MESSAGE and no LLM call; so does a question refused by
+        screen_question (too long, not English, off-topic). At most MAX_CALLS_PER_QUESTION LLM calls are made.
     """
     out = PipelineResult(question=question, provider=client.provider, model=client.model,
                          filters_text=scope.description if scope else "", n_rows_in_scope=len(df))
-    if df.empty:
-        out.error = NO_MATCH_MESSAGE
+    refusal = screen_question(question)
+    if refusal or df.empty:
+        out.error = refusal or NO_MATCH_MESSAGE
         return out
     history_messages = history.to_messages() if history is not None and len(history) else None
     previous_question = history.last_question if history_messages else None

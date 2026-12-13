@@ -166,6 +166,25 @@ def render_sidebar_filters(df: pd.DataFrame) -> FilterState:
     return FilterState(years, regions, countries, categories, segments, include_all)
 
 
+EMPTY_STATE_MESSAGE = ("No orders match the current filters. Widen the sidebar filters (for example add a year, "
+                       "remove a country, or include cancelled & returned orders) or press Reset filters.")
+
+
+def show_empty_state(df: pd.DataFrame) -> bool:
+    """Show the friendly empty-state message when the filtered data has no rows.
+
+    Args:
+        df: The filtered rows.
+
+    Returns:
+        True when the message was shown (the caller then draws nothing else).
+    """
+    if not df.empty:
+        return False
+    st.info(EMPTY_STATE_MESSAGE, icon=":material/filter_alt_off:")
+    return True
+
+
 def render_filter_summary(shown: int, total: int, state: FilterState) -> None:
     """Show the row count and the active-filter description in the sidebar.
 

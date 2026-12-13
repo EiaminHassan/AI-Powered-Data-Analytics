@@ -20,7 +20,8 @@ from src.features.slices import (
 )
 from src.features.storytelling import run_story
 from src.ui.advanced_widgets import render_comparison, render_story
-from src.ui.filters import LIST_FIELDS, FilterState, apply_filters, describe_filters
+from src.config import llm_setup_hint
+from src.ui.filters import LIST_FIELDS, FilterState, apply_filters, describe_filters, show_empty_state
 from src.ui.state import get_client, load_raw_data
 from src.ui.tab_assistant import run_with_timer
 
@@ -60,7 +61,7 @@ def _run_compare(data: pd.DataFrame, filters: FilterState, dimension: str, a: st
     frame = comparison_frame(data, _selections(filters), dimension)
     result = compare(frame, SliceSpec(dimension, a), SliceSpec(dimension, b), filters.include_all_statuses)
     elapsed = None
-    if result.error is None:
+    if result.error is None and llm_setup_hint() is None:  # without an LLM: KPIs and charts only
         _, elapsed, error = run_with_timer(lambda: run_comparison_narrative(result, get_client(), filters_text),
                                            st.empty(), "Writing the comparison")
         if error:
@@ -80,7 +81,8 @@ def _render_compare(data: pd.DataFrame, filters: FilterState) -> None:
     values = dimension_values(comparison_frame(data, selections, dimension), dimension)
     st.caption(ignored_filters_note(dimension, selections))
     if len(values) < 2:
-        st.info("Fewer than two values of this dimension match the sidebar filters; nothing to compare.")
+        st.info("Fewer than two values of this dimension match the sidebar filters; nothing to compare. "
+                "Widen the sidebar filters or press Reset filters.", icon=":material/filter_alt_off:")
         return
     a, b = _slice_pickers(values)
     filters_text = f"{describe_filters(filters)}; {ignored_filters_note(dimension, selections)}"
@@ -107,8 +109,8 @@ def _show_comparison(result: ComparisonResult, key: tuple, filters_text: str, el
     render_comparison(result, key, filters_text, load_raw_data(), get_client().settings, elapsed)
 
 
-def _render_story(data: pd.DataFrame, filtered: pd.DataFrame, filters: FilterState) -> None:
-    """The Data story sub-tab: filters, Generate / Regenerate, the cached story and its downloads."""
+def _render_story(data: pd.DataFrame, filtered: pd.DataFrame, filters: FilterState, hint: str | None) -> None:
+    """The Data story sub-tab: filters, Generate / Regenerate, the cached story and its downloads (needs the LLM)."""
     filters_text = describe_filters(filters)
     st.caption(f"The story uses the sidebar filters: **{filters_text}** ({len(filtered):,} orders). "
                "Facts and charts are computed with pandas; the LLM only writes the text and picks charts.")
@@ -117,6 +119,11 @@ def _render_story(data: pd.DataFrame, filtered: pd.DataFrame, filters: FilterSta
     left, right = st.columns(2)
     generate = left.button("Generate story", type="primary", icon=":material/auto_stories:", width="stretch")
     regenerate = right.button("Regenerate", icon=":material/refresh:", width="stretch", disabled=key not in cache)
+    if show_empty_state(filtered):
+        return
+    if hint:
+        st.info(hint, icon=":material/key:")
+        return
     if regenerate:
         cache.pop(key, None)
     if (generate and key not in cache) or regenerate:
@@ -144,8 +151,12 @@ def render_advanced_tab(data: pd.DataFrame, filtered: pd.DataFrame, filters: Fil
         filtered: The sidebar-filtered data (status policy applied).
         filters: The sidebar selections.
     """
+    hint = llm_setup_hint()
     compare_tab, story_tab = st.tabs(["Compare", "Data story"])
     with compare_tab:
+        if hint:
+            st.info(f"{hint} Without it, Compare shows the KPI table and charts but no narrative.",
+                    icon=":material/key:")
         _render_compare(data, filters)
     with story_tab:
-        _render_story(data, filtered, filters)
+        _render_story(data, filtered, filters, hint)

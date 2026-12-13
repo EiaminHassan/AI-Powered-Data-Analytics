@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from src.ui.filters import FilterState, describe_filters
+from src.ui.filters import FilterState, describe_filters, show_empty_state
 from src.ui.quality_card import render_quality_card
 from src.ui.state import get_quality_card
 from src.viz.charts import MAP_METRICS, country_map, trend_dual_axis
@@ -65,6 +65,8 @@ def render_overview_tab(df: pd.DataFrame, state: FilterState) -> None:
     Returns:
         None.
     """
+    if show_empty_state(df):
+        return
     _render_kpis(df, state)
     render_quality_card(get_quality_card())
     st.plotly_chart(trend_dual_axis(df), width="stretch")

@@ -48,7 +48,7 @@ class FakeOpenAI:
 def _client(outcome: Any) -> tuple[LLMClient, FakeOpenAI]:
     """Create an LLMClient wired to a FakeOpenAI."""
     fake = FakeOpenAI(outcome)
-    return LLMClient(SETTINGS, client=fake), fake
+    return LLMClient(SETTINGS, client=fake, sleep=lambda _s: None), fake
 
 
 def test_success_returns_response() -> None:
@@ -125,6 +125,7 @@ def test_api_key_never_logged(caplog: pytest.LogCaptureFixture) -> None:
 def test_groq_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     """get_groq_settings returns None without a key and Groq settings with one (key hidden in repr)."""
     monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)  # the .env may configure the app for Groq
     assert get_groq_settings() is None
     monkeypatch.setenv("GROQ_API_KEY", SECRET)
     monkeypatch.setenv("GROQ_MODEL", "m")
@@ -134,6 +135,27 @@ def test_groq_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     assert s.reasoning_effort == "low" and s.min_max_tokens == 2000
     monkeypatch.setenv("GROQ_REASONING_EFFORT", "medium")
     assert get_groq_settings().reasoning_effort == "medium"  # type: ignore[union-attr]
+
+
+def test_groq_settings_fall_back_to_app_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """LLM_PROVIDER=groq without GROQ_API_KEY: the app's LLM_API_KEY / LLM_MODEL are used; GROQ_* still win."""
+    for name in ("GROQ_API_KEY", "GROQ_MODEL", "GROQ_REASONING_EFFORT", "LLM_REASONING_EFFORT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "Groq")
+    monkeypatch.setenv("LLM_API_KEY", SECRET)
+    monkeypatch.setenv("LLM_MODEL", "app-model")
+    s = get_groq_settings()
+    assert s is not None and s.api_key == SECRET and s.model == "app-model"
+    assert s.base_url == "https://api.groq.com/openai/v1" and s.reasoning_effort == "low" and SECRET not in repr(s)
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "medium")
+    monkeypatch.setenv("GROQ_MODEL", "groq-model")
+    s = get_groq_settings()
+    assert s is not None and s.model == "groq-model" and s.reasoning_effort == "medium"
+    monkeypatch.setenv("GROQ_API_KEY", "other-test-key")
+    assert get_groq_settings().api_key == "other-test-key"  # type: ignore[union-attr]
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")  # an Ollama app key is never sent to Groq
+    monkeypatch.delenv("GROQ_API_KEY")
+    assert get_groq_settings() is None
 
 
 def test_no_reasoning_options_by_default() -> None:

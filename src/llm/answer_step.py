@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
+from src.llm.call_policy import can_afford
 from src.llm.facts import compute_facts
 from src.llm.grounding import GroundingContext, find_unsupported, grounding_context
 from src.llm.formatting import caption_matches_result, dataframe_to_markdown, normalize_markdown, parse_caption
@@ -67,8 +68,22 @@ def timed_call(out: PipelineResult, client: ChatClient, step: str, messages: lis
     reply = client.chat(messages, max_tokens=max_tokens, json_mode=json_mode)
     out.llm_calls.append({"step": step, "prompt_tokens": reply.prompt_tokens,
                           "completion_tokens": reply.completion_tokens,
-                          "seconds": round(time.perf_counter() - start, 2)})
+                          "seconds": round(time.perf_counter() - start, 2),
+                          "model": reply.model, "fallback": getattr(reply, "fallback", False)})
     return reply
+
+
+def fallback_note(calls: list[dict[str, Any]]) -> str | None:
+    """The label shown when LLM_FALLBACK_MODEL answered any call, e.g. "Answered by fallback model m".
+
+    Args:
+        calls: The recorded llm_calls.
+
+    Returns:
+        The label, or None when only the primary model answered.
+    """
+    models = list(dict.fromkeys(c.get("model") for c in calls if c.get("fallback")))
+    return f"Answered by fallback model {', '.join(str(m) for m in models)}" if models else None
 
 
 def choose_chart_safely(result: pd.DataFrame) -> ChartSpec:
@@ -123,8 +138,12 @@ def _reask(out: PipelineResult, client: ChatClient, messages: list[dict[str, str
         items: Unsupported items of the first reply.
 
     Returns:
-        The second reply text, or None after an LLMError (the first answer is then trimmed).
+        The second reply text, or None after an LLMError or when the call budget is used up (the first answer
+        is then trimmed).
     """
+    if not can_afford(1):
+        logger.info("answer re-ask skipped: the call budget is used up")
+        return None
     try:
         reply = timed_call(out, client, "answer re-ask", build_answer_correction_messages(messages, first, items),
                            ANSWER_MAX_TOKENS)

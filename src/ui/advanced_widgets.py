@@ -18,7 +18,7 @@ from src.export.pdf_report import build_pdf
 from src.export.report_content import ModelInfo
 from src.features.comparison import ComparisonResult, kpi_display_table, mix_display_table
 from src.features.storytelling import StoryResult
-from src.llm.answer_step import calls_summary
+from src.llm.answer_step import calls_summary, fallback_note
 from src.ui.assistant_widgets import DOCX_MIME, PDF_MIME, _cache, _cached, timestamp
 from src.viz.compare_charts import FIGURES
 
@@ -99,6 +99,8 @@ def render_comparison(result: ComparisonResult, cache_key: tuple, filters_text: 
         st.caption(f"Narrative check: {narrative.check_status}{issues}")
     elif narrative is not None:
         st.warning(narrative.error or "Narrative unavailable.")
+    if narrative is not None and fallback_note(narrative.llm_calls):
+        st.caption(fallback_note(narrative.llm_calls))
     if narrative is not None and narrative.llm_calls:
         took = f" · {elapsed:.1f} s in total" if elapsed is not None else ""
         st.caption(f"LLM calls: {calls_summary(narrative.llm_calls)}{took}")
@@ -125,5 +127,7 @@ def render_story(story: StoryResult, cache_key: tuple, raw: pd.DataFrame, settin
         st.markdown(f"*{section.caption}*")
         st.caption(f"Chart: {section.chart_id} · check: {section.check_status}")
     calls = f" · LLM calls: {calls_summary(story.llm_calls)}" if story.llm_calls else ""
+    if fallback_note(story.llm_calls):
+        st.caption(fallback_note(story.llm_calls))
     st.caption(f"Story check: {story.check_status} · {story.elapsed_s:.1f} s{calls}")
     _downloads(f"story_{timestamp()}", cache_key, lambda: build_story_report(story, raw, settings))

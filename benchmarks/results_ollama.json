@@ -13,13 +13,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 42.51,
+      "seconds": 89.3,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df['Revenue'].sum().round(2)",
       "result_preview": "| value |\n| --- |\n| 5,284,387.70 |",
-      "answer": "**Total revenue across all orders was 5,284,387.70.**\n- The result is the sum of all Revenue values in the data scope: 5,284,387.70.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Revenue column is used to calculate the total, and no other columns are included.\n\n**Why it matters:** Revenue is the primary measure of a business's financial performance, showing how much money is generated from sales.",
+      "answer": "**Total revenue across all orders was 5,284,387.70.**\n- The result is the sum of all Revenue values in the data scope: 5,284,387.70.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Revenue column includes all sales, including discounts and taxes, so it provides a comprehensive view of the business's revenue.\n\n**Why it matters:** Revenue is the primary measure of a business's financial performance, as it represents the total amount of money generated from sales. Understanding the total revenue helps in assessing the business's financial health and making informed decisions about pricing, marketing, and operations.",
       "check_status": "verified",
       "check_issues": [],
       "llm_calls": [
@@ -27,13 +27,17 @@
           "step": "codegen",
           "prompt_tokens": 1822,
           "completion_tokens": 36,
-          "seconds": 26.05
+          "seconds": 64.19,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 601,
-          "completion_tokens": 140,
-          "seconds": 16.4
+          "prompt_tokens": 639,
+          "completion_tokens": 174,
+          "seconds": 24.86,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -50,13 +54,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 20.5,
+      "seconds": 20.74,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df.groupby('Country', observed=True)['Revenue'].sum().round(2).sort_values(ascending=False).head(1)",
       "result_preview": "| Country | Revenue |\n| --- | --- |\n| Canada | 454,911.29 |",
-      "answer": "**Canada generated the highest revenue.**\n- The result is the total Revenue of all orders from Canada: 454,911.29.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Revenue of other countries is not shown in this dataset.\n\n**Why it matters:** Revenue is the primary measure of a business's financial performance, and knowing which countries generate the most revenue helps in strategic decision-making and market analysis.",
+      "answer": "**Canada generated the highest revenue.**\n- The result is the total Revenue of all orders from Canada: 454,911.29.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Revenue of other countries is not shown in this dataset.\n\n**Why it matters:** Revenue is the primary measure of a company's financial performance, and knowing which country generates the highest revenue helps in understanding the company's market share and potential growth opportunities.",
       "check_status": "verified",
       "check_issues": [],
       "llm_calls": [
@@ -64,13 +68,17 @@
           "step": "codegen",
           "prompt_tokens": 1820,
           "completion_tokens": 60,
-          "seconds": 6.92
+          "seconds": 6.29,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 636,
-          "completion_tokens": 123,
-          "seconds": 13.49
+          "prompt_tokens": 674,
+          "completion_tokens": 127,
+          "seconds": 14.24,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -85,13 +93,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 19.33,
+      "seconds": 17.96,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df[df['Year'] == 2024]['Order_Status'].value_counts()['Cancelled']",
       "result_preview": "| value |\n| --- |\n| 180 |",
-      "answer": "**180 orders were cancelled in 2024.**\n- The result is the total number of Cancelled orders in 2024: 180.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Year filter is set to 2024, and the Order_Status filter is set to Cancelled.\n\n**Why it matters:** Cancelled orders can impact customer satisfaction and retention, so understanding their frequency is crucial for improving the business's operations and customer experience.",
+      "answer": "**180 orders were cancelled in 2024.**\n- The result is the count of Cancelled orders in 2024: 180.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Year filter is applied to 2024, and the Order_Status filter is applied to Cancelled.\n\n**Why it matters:** Cancelled orders can impact customer satisfaction and retention, so understanding their frequency is important for business strategy.",
       "check_status": "verified",
       "check_issues": [],
       "llm_calls": [
@@ -99,13 +107,17 @@
           "step": "codegen",
           "prompt_tokens": 1825,
           "completion_tokens": 55,
-          "seconds": 5.87
+          "seconds": 5.8,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 596,
-          "completion_tokens": 130,
-          "seconds": 13.42
+          "prompt_tokens": 634,
+          "completion_tokens": 123,
+          "seconds": 12.09,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -122,13 +134,13 @@
       "accuracy": 0,
       "completeness": 2,
       "format": 2,
-      "seconds": 19.05,
+      "seconds": 17.36,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df[df['Customer_Segment'] == 'VIP']['Discount'].mean().round(2)",
       "result_preview": "| value |\n| --- |\n| 0.19 |",
-      "answer": "**Average discount given to VIP customers was 0.19.**\n- The result is the average Discount of all VIP customers in the data scope: 0.19.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Discount is calculated as the average of all Discount values for VIP customers.\n\n**Why it matters:** The average discount given to VIP customers can help the business understand the value they are providing to these customers and adjust their discount strategies accordingly.",
+      "answer": "**Average discount given to VIP customers was 0.19.**\n\n- The result is the average Discount of all VIP customers in the data scope: 0.19.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Discount is calculated as the average of all Discount values for VIP customers.\n\n**Why it matters:** The average discount given to VIP customers provides insight into the discount strategy and customer loyalty, which is important for pricing and marketing decisions.",
       "check_status": "verified",
       "check_issues": [],
       "llm_calls": [
@@ -136,13 +148,17 @@
           "step": "codegen",
           "prompt_tokens": 1823,
           "completion_tokens": 51,
-          "seconds": 5.74
+          "seconds": 5.32,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 595,
-          "completion_tokens": 123,
-          "seconds": 13.28
+          "prompt_tokens": 633,
+          "completion_tokens": 122,
+          "seconds": 12.02,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -156,16 +172,16 @@
           "Debit Card"
         ]
       },
-      "accuracy": 0,
-      "completeness": 1,
+      "accuracy": 1,
+      "completeness": 2,
       "format": 2,
-      "seconds": 15.1,
-      "attempts": 1,
-      "retried": false,
+      "seconds": 43.32,
+      "attempts": 2,
+      "retried": true,
       "error": null,
-      "code": "result = df['Payment_Method'].value_counts().idxmax()",
-      "result_preview": "| value |\n| --- |\n| Debit Card |",
-      "answer": "**Debit Card is used most often.**\n- The result is the most common Payment_Method used in the data scope: Debit Card.\n- It covers only the orders allowed by the active filters and order statuses, so other payment methods are not counted.\n- The chart shows that Debit Card is the most frequently used payment method.\n\n**Why it matters:** The most common payment method can influence the business's financial health and customer satisfaction, as it reflects the preferred payment method of customers.",
+      "code": "result = df['Payment_Method'].value_counts().head(10).reset_index().rename(columns={'Payment_Method': 'Label', 'index': 'Measured Value'})",
+      "result_preview": "| Label | count |\n| --- | --- |\n| Debit Card | 1,486 |\n| PayPal | 1,470 |\n| Credit Card | 1,430 |\n| Bank Transfer | 1,426 |\n| Google Pay | 1,422 |\n| Cash on Delivery | 1,414 |\n| Apple Pay | 1,352 |",
+      "answer": "**Debit Card is used most often, with 1,486 orders.**\n- The result shows the top 10 most frequently used payment methods.\n- Debit Card is the most used with 1,486 orders.\n- PayPal is the second most used with 1,470 orders.\n- The gap between Debit Card and PayPal is 16 orders, which is 1.1% of PayPal's count.\n- The bottom label is Apple Pay with 1,352 orders.\n- The total count of the 7 labels is 10,000.\n- Debit Card's share of the total of the 7 labels is 14.9%.\n- The top-3 share (Debit Card, PayPal, Credit Card) of the total of the 7 labels is 43.9%.\n\n**Why it matters:** The most frequently used payment method can influence the business's payment processing and customer experience, as well as the risk of fraud.",
       "check_status": "verified",
       "check_issues": [],
       "llm_calls": [
@@ -173,13 +189,25 @@
           "step": "codegen",
           "prompt_tokens": 1821,
           "completion_tokens": 41,
-          "seconds": 4.56
+          "seconds": 4.45,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
+        },
+        {
+          "step": "codegen label retry",
+          "prompt_tokens": 1901,
+          "completion_tokens": 72,
+          "seconds": 8.22,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 581,
-          "completion_tokens": 100,
-          "seconds": 10.52
+          "prompt_tokens": 873,
+          "completion_tokens": 233,
+          "seconds": 30.58,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -194,13 +222,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 44.45,
+      "seconds": 50.9,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df[df['Category'] == 'Electronics']['Profit'].sum() / df[df['Category'] == 'Electronics']['Revenue'].sum() * 100",
       "result_preview": "| value |\n| --- |\n| 27.36 |",
-      "answer": "**The profit margin of the Electronics category is 27.36%.**\n- The result is the profit margin of the Electronics category: 27.36%.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The period is not specified, so it covers all available data.\n- The filters used are Category = 'Electronics'.\n- The order statuses used are not specified, so all orders are considered.\n\n**Why it matters:** Profit margin is a key metric for understanding the profitability of a category, as it shows how much of the revenue is left after accounting for costs. A higher profit margin indicates better profitability, which is important for business growth and decision-making.\n\n_Some statements were removed because they could not be checked against the result table._",
+      "answer": "**Electronics category profit margin was 27.36%.**\n\n- The result is the profit margin of the Electronics category: 27.36%.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The calculation is based on the sum of Profit and Revenue for the Electronics category.\n\n**Why it matters:** Profit margin is a key metric for understanding the profitability of a category, showing how much profit is generated per dollar of revenue. A higher profit margin indicates that the category is more profitable.\n\n_Some statements were removed because they could not be checked against the result table._",
       "check_status": "trimmed",
       "check_issues": [
         "100"
@@ -210,19 +238,25 @@
           "step": "codegen",
           "prompt_tokens": 1823,
           "completion_tokens": 71,
-          "seconds": 7.69
+          "seconds": 10.16,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 613,
-          "completion_tokens": 184,
-          "seconds": 18.33
+          "prompt_tokens": 651,
+          "completion_tokens": 148,
+          "seconds": 19.94,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer re-ask",
-          "prompt_tokens": 877,
-          "completion_tokens": 184,
-          "seconds": 18.41
+          "prompt_tokens": 879,
+          "completion_tokens": 148,
+          "seconds": 20.71,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -240,13 +274,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 26.98,
+      "seconds": 41.81,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "d = df[df['Year'] == 2023]\nresult = d.groupby('Month', observed=True)['Revenue'].sum().round(2).sort_values(ascending=False).head(1)",
       "result_preview": "| Month | Revenue |\n| --- | --- |\n| 10 | 243,996.98 |",
-      "answer": "**October had the highest revenue in 2023.**\n- The result is the highest Revenue of every 2023 order in the data scope: 243,996.98.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- Revenue is the total amount of money earned from sales, so it matters more than Profit when judging growth.\n\n**Why it matters:** Revenue shows how much money the business is generating from sales, which is crucial for understanding the business's financial health and performance.",
+      "answer": "**October had the highest revenue in 2023.**\n- The result is the highest Revenue of every 2023 order in the data scope: 243,996.98.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- Shipping_Cost is not part of Revenue in this dataset, so revenue after shipping would be lower.\n\n**Why it matters:** Revenue is the primary measure of a business's financial performance, and knowing the highest revenue month helps in understanding the business's performance and planning for future growth.",
       "check_status": "verified",
       "check_issues": [],
       "llm_calls": [
@@ -254,13 +288,17 @@
           "step": "codegen",
           "prompt_tokens": 1826,
           "completion_tokens": 82,
-          "seconds": 8.71
+          "seconds": 12.41,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 741,
-          "completion_tokens": 150,
-          "seconds": 18.22
+          "prompt_tokens": 779,
+          "completion_tokens": 155,
+          "seconds": 29.18,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -275,13 +313,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 48.73,
+      "seconds": 31.64,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "result = df[df['Order_Status'].isin(['Delivered', 'Processing']) & df['Is_Realised']]['Revenue'].sum().round(2)",
       "result_preview": "| value |\n| --- |\n| 3,845,611.08 |",
-      "answer": "**Realised revenue, counting only delivered and processing orders was 3,845,611.08.**\n- The result is the total Revenue of every delivered and processing order in the data scope: 3,845,611.08.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Revenue of cancelled orders is not included in this dataset.\n\n**Why it matters:** Realised revenue is the actual money earned from sales, which is more important than potential revenue from unfulfilled orders.",
+      "answer": "**Realised revenue was 3,845,611.08.**\n- The result is the total Revenue of every delivered and processing order in the data scope: 3,845,611.08.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The Revenue of cancelled or pending orders is not included in this dataset.\n\n**Why it matters:** Realised revenue is the actual money earned from sales, which is crucial for understanding the financial health of the business.",
       "check_status": "verified",
       "check_issues": [],
       "llm_calls": [
@@ -289,13 +327,17 @@
           "step": "codegen",
           "prompt_tokens": 1826,
           "completion_tokens": 69,
-          "seconds": 30.88
+          "seconds": 14.68,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 624,
-          "completion_tokens": 144,
-          "seconds": 17.64
+          "prompt_tokens": 662,
+          "completion_tokens": 138,
+          "seconds": 16.84,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -312,13 +354,13 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 23.43,
+      "seconds": 23.01,
       "attempts": 1,
       "retried": false,
       "error": null,
       "code": "d = df[df['Discount'] > 0.4]\nresult = (d['Profit'] < 0).mean().round(4) * 100",
       "result_preview": "| value |\n| --- |\n| 85.48 |",
-      "answer": "**85.48% of orders with a discount above 40% made a loss.**\n- The result is the percentage of orders with a discount above 40% that had a negative Profit: 85.48%.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The chart shows the result as a single number.\n\n**Why it matters:** This metric helps identify which discounts are causing losses, which can inform strategies to reduce discounts or improve pricing.",
+      "answer": "**85.48% of orders with a discount above 40% made a loss.**\n- The result is the percentage of orders with a discount above 40% that had a Profit less than 0.\n- It covers only the orders allowed by the active filters and order statuses, so other orders are not counted.\n- The chart shows the result as a single number.\n\n**Why it matters:** This metric helps identify which discounts are causing losses, which can inform strategies to improve profitability.",
       "check_status": "verified",
       "check_issues": [],
       "llm_calls": [
@@ -326,13 +368,17 @@
           "step": "codegen",
           "prompt_tokens": 1829,
           "completion_tokens": 79,
-          "seconds": 8.88
+          "seconds": 9.33,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 618,
-          "completion_tokens": 133,
-          "seconds": 14.54
+          "prompt_tokens": 656,
+          "completion_tokens": 122,
+          "seconds": 13.66,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ]
     },
@@ -349,7 +395,7 @@
       "accuracy": 1,
       "completeness": 2,
       "format": 2,
-      "seconds": 37.16,
+      "seconds": 55.0,
       "attempts": 1,
       "retried": false,
       "error": null,
@@ -361,30 +407,34 @@
       "llm_calls": [
         {
           "step": "codegen",
-          "prompt_tokens": 2038,
+          "prompt_tokens": 2047,
           "completion_tokens": 81,
-          "seconds": 20.81
+          "seconds": 31.81,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         },
         {
           "step": "answer",
-          "prompt_tokens": 664,
+          "prompt_tokens": 702,
           "completion_tokens": 146,
-          "seconds": 16.25
+          "seconds": 22.98,
+          "model": "qwen2.5-coder:3b",
+          "fallback": false
         }
       ],
       "setup": {
         "question": "Which region has the highest total profit?",
         "accuracy": 1,
-        "seconds": 23.48,
+        "seconds": 26.72,
         "error": null
       }
     }
   ],
   "totals": {
-    "accuracy": 8,
-    "completeness": 19,
+    "accuracy": 9,
+    "completeness": 20,
     "format": 20,
     "n": 10,
-    "median_seconds": 25.2
+    "median_seconds": 36.73
   }
 }

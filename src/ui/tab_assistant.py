@@ -17,14 +17,16 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from src.llm.answer_step import calls_summary
+from src.llm.answer_step import calls_summary, fallback_note
+from src.llm.call_policy import status_listener
 from src.llm.insights import InsightResult, run_insight
 from src.llm.memory import Turn, turn_from_result
 from src.llm.pipeline import DataScope, PipelineResult, prepare_dataframe_for_llm, run_question
 from src.ui.assistant_widgets import (
     render_chart_area, render_conversation_export, render_export_buttons, show_dataframe, timestamp,
 )
-from src.ui.filters import FilterState, describe_filters
+from src.config import llm_setup_hint
+from src.ui.filters import FilterState, describe_filters, show_empty_state
 from src.ui.state import get_chat_history, get_client, get_memory, load_app_data, reset_conversation
 
 POLL_SECONDS = 0.5
@@ -52,11 +54,14 @@ def run_with_timer(work: Callable[[], Any], placeholder: Any, label: str = "Thin
     def target() -> None:
         """Run `work` in the worker thread; store its value or a friendly error in `box`.
 
+        Client status messages (e.g. "Groq rate limit reached — retrying in 7 s…") go to box["status"].
+
         Returns:
             None (results go into `box["value"]` or `box["error"]`).
         """
         try:
-            box["value"] = work()
+            with status_listener(lambda message: box.__setitem__("status", message)):
+                box["value"] = work()
         except Exception as exc:  # noqa: BLE001 - shown to the user as a friendly message
             box["error"] = f"{UNEXPECTED_ERROR} ({type(exc).__name__})"
 
@@ -64,7 +69,8 @@ def run_with_timer(work: Callable[[], Any], placeholder: Any, label: str = "Thin
     worker = threading.Thread(target=target, daemon=True)
     worker.start()
     while worker.is_alive():
-        placeholder.info(f"{label}... {time.perf_counter() - start:.0f} s")
+        status = f" · {box['status']}" if box.get("status") else ""
+        placeholder.info(f"{label}... {time.perf_counter() - start:.0f} s{status}")
         worker.join(POLL_SECONDS)
     placeholder.empty()
     return box.get("value"), round(time.perf_counter() - start, 1), box.get("error")
@@ -142,6 +148,8 @@ def _render_entry(entry: dict[str, Any]) -> None:
             st.error(entry["error"])
         if entry.get("markdown"):
             st.markdown(entry["markdown"])
+        if fallback_note(entry.get("llm_calls") or []):
+            st.caption(fallback_note(entry["llm_calls"]))
         if entry.get("turn") is not None:
             kind = render_chart_area(entry)
             render_export_buttons(entry, kind, get_client().settings)
@@ -216,6 +224,12 @@ def render_assistant_tab(filtered: pd.DataFrame, filters: FilterState) -> None:
         filtered: The sidebar-filtered dataset used for questions.
         filters: The sidebar selections.
     """
+    hint = llm_setup_hint()
+    if hint:
+        st.info(hint, icon=":material/key:")
+        return
+    if show_empty_state(filtered):
+        return
     client, memory = get_client(), get_memory()
     st.caption(f"LLM: {client.provider} / {client.model} · Questions use the sidebar filters: "
                f"{describe_filters(filters)} ({len(filtered):,} orders)")

@@ -18,6 +18,7 @@ from src.features.grounded import GroundedText, write_grounded
 from src.features.slices import (
     KPI_SPECS, PERIOD_DIMENSIONS, SMALL_SAMPLE, SliceSpec, apply_slice, format_kpi, kpi_label, kpis,
 )
+from src.llm.call_policy import with_call_budget
 from src.llm.feature_prompts import COMPARISON_HEADINGS, build_comparison_messages
 from src.llm.grounding import grounding_context
 from src.viz.auto_chart import MONTH_NAMES
@@ -258,6 +259,7 @@ def mix_display_table(result: ComparisonResult) -> pd.DataFrame:
     })
 
 
+@with_call_budget
 def run_comparison_narrative(result: ComparisonResult, client: ChatClient, filters_text: str) -> GroundedText:
     """Write and check the comparison narrative (one call, one corrective re-ask max, then trim).
 

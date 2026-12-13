@@ -83,6 +83,7 @@ python -m scripts.run_benchmark [--provider ollama|groq|all]  # 10-question scor
 - Work only on the current phase in CURRENT_STATUS.md. Do not build future phases or refactor unrelated code.
 - Do not add dependencies beyond the stack without asking.
 - Never run `git commit` or `git push`. The owner does all Git operations.
+- Never print, log or paste secret values; reviewers verify keys by presence/length only.
 - At the end of a phase: run tests, update CURRENT_STATUS.md (completed work, test results, known issues, next task), and summarise changed files.
 - If something is ambiguous, stop and ask rather than guess.
 

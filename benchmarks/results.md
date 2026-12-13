@@ -7,45 +7,45 @@ the entity or measure. Format 0-2: bold first sentence and >= 2 bullets; 60-250 
 Q10 is a follow-up asked with memory of Q10a ("Which region has the highest total profit?").
 Seconds = total pipeline time; a rate-limited question is rerun once after a 60 s wait (not counted).
 
-## v2 -> v3 comparison
+## v3 -> v4 comparison
 
-v2 = after the Phase 5 review fixes (`benchmarks/history/v2/`; v1 in `history/v1/`); v3 = Phase 7 fixes (FACTS + narrative check).
+v3 = Phase 7 fixes, FACTS + narrative check (`benchmarks/history/v3/`; v1, v2 in `history/`); v4 = Phase 9 hardening (bare-label re-ask, rate-limit retry, 4-call budget).
 
-| Provider | Accuracy v2 -> v3 | Completeness v2 -> v3 | Format v2 -> v3 | Median s v2 -> v3 |
+| Provider | Accuracy v3 -> v4 | Completeness v3 -> v4 | Format v3 -> v4 | Median s v3 -> v4 |
 | --- | --- | --- | --- | --- |
-| groq / openai/gpt-oss-120b | 10/10 -> 10/10 | 20/20 -> 20/20 | 14/20 -> 20/20 | 1.6 -> 1.8 |
-| ollama / qwen2.5-coder:3b | 8/10 -> 8/10 | 19/20 -> 19/20 | 17/20 -> 20/20 | 20.4 -> 25.2 |
+| groq / openai/gpt-oss-120b | 10/10 -> 10/10 | 20/20 -> 20/20 | 20/20 -> 20/20 | 1.8 -> 5.8 |
+| ollama / qwen2.5-coder:3b | 8/10 -> 9/10 | 19/20 -> 20/20 | 20/20 -> 20/20 | 25.2 -> 36.7 |
 
 ## groq / openai/gpt-oss-120b
 
 | # | Question | Accuracy | Completeness | Format | Seconds | Retried | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | What is the total revenue across all orders? | 1 | 2 | 2 | 1.6 | no |  |
-| 2 | Which country generated the highest revenue? | 1 | 2 | 2 | 1.7 | no |  |
-| 3 | How many orders were cancelled in 2024? | 1 | 2 | 2 | 1.7 | no |  |
-| 4 | What is the average discount given to VIP customers? | 1 | 2 | 2 | 1.7 | no |  |
-| 5 | Which payment method is used most often? | 1 | 2 | 2 | 2.3 | no |  |
-| 6 | What is the profit margin of the Electronics category? | 1 | 2 | 2 | 3.0 | no |  |
-| 7 | Which month of 2023 had the highest revenue? | 1 | 2 | 2 | 2.2 | no |  |
-| 8 | What is the realised revenue, counting only delivered and processing orders? | 1 | 2 | 2 | 1.9 | no |  |
-| 9 | What percentage of orders with a discount above 40% made a loss? | 1 | 2 | 2 | 1.8 | no |  |
-| 10 | And in 2024 only? | 1 | 2 | 2 | 2.5 | no |  |
+| 1 | What is the total revenue across all orders? | 1 | 2 | 2 | 1.8 | no |  |
+| 2 | Which country generated the highest revenue? | 1 | 2 | 2 | 2.5 | no |  |
+| 3 | How many orders were cancelled in 2024? | 1 | 2 | 2 | 10.5 | no |  |
+| 4 | What is the average discount given to VIP customers? | 1 | 2 | 2 | 1.6 | no |  |
+| 5 | Which payment method is used most often? | 1 | 2 | 2 | 1.6 | no |  |
+| 6 | What is the profit margin of the Electronics category? | 1 | 2 | 2 | 2.6 | no |  |
+| 7 | Which month of 2023 had the highest revenue? | 1 | 2 | 2 | 15.6 | no |  |
+| 8 | What is the realised revenue, counting only delivered and processing orders? | 1 | 2 | 2 | 15.5 | no |  |
+| 9 | What percentage of orders with a discount above 40% made a loss? | 1 | 2 | 2 | 8.9 | no |  |
+| 10 | And in 2024 only? | 1 | 2 | 2 | 24.9 | no |  |
 
-Totals: accuracy **10/10**, completeness **20/20**, format **20/20**, median **1.8 s** per question.
+Totals: accuracy **10/10**, completeness **20/20**, format **20/20**, median **5.8 s** per question.
 
 ## ollama / qwen2.5-coder:3b
 
 | # | Question | Accuracy | Completeness | Format | Seconds | Retried | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | What is the total revenue across all orders? | 1 | 2 | 2 | 42.5 | no |  |
-| 2 | Which country generated the highest revenue? | 1 | 2 | 2 | 20.5 | no |  |
-| 3 | How many orders were cancelled in 2024? | 1 | 2 | 2 | 19.3 | no |  |
-| 4 | What is the average discount given to VIP customers? | 0 | 2 | 2 | 19.1 | no |  |
-| 5 | Which payment method is used most often? | 0 | 1 | 2 | 15.1 | no |  |
-| 6 | What is the profit margin of the Electronics category? | 1 | 2 | 2 | 44.5 | no |  |
-| 7 | Which month of 2023 had the highest revenue? | 1 | 2 | 2 | 27.0 | no |  |
-| 8 | What is the realised revenue, counting only delivered and processing orders? | 1 | 2 | 2 | 48.7 | no |  |
-| 9 | What percentage of orders with a discount above 40% made a loss? | 1 | 2 | 2 | 23.4 | no |  |
-| 10 | And in 2024 only? | 1 | 2 | 2 | 37.2 | no |  |
+| 1 | What is the total revenue across all orders? | 1 | 2 | 2 | 89.3 | no |  |
+| 2 | Which country generated the highest revenue? | 1 | 2 | 2 | 20.7 | no |  |
+| 3 | How many orders were cancelled in 2024? | 1 | 2 | 2 | 18.0 | no |  |
+| 4 | What is the average discount given to VIP customers? | 0 | 2 | 2 | 17.4 | no |  |
+| 5 | Which payment method is used most often? | 1 | 2 | 2 | 43.3 | yes |  |
+| 6 | What is the profit margin of the Electronics category? | 1 | 2 | 2 | 50.9 | no |  |
+| 7 | Which month of 2023 had the highest revenue? | 1 | 2 | 2 | 41.8 | no |  |
+| 8 | What is the realised revenue, counting only delivered and processing orders? | 1 | 2 | 2 | 31.6 | no |  |
+| 9 | What percentage of orders with a discount above 40% made a loss? | 1 | 2 | 2 | 23.0 | no |  |
+| 10 | And in 2024 only? | 1 | 2 | 2 | 55.0 | no |  |
 
-Totals: accuracy **8/10**, completeness **19/20**, format **20/20**, median **25.2 s** per question.
+Totals: accuracy **9/10**, completeness **20/20**, format **20/20**, median **36.7 s** per question.

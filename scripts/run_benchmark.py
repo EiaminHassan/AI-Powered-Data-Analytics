@@ -3,7 +3,8 @@
 Run from the project root:
     python -m scripts.run_benchmark [--provider ollama|groq|all]
 
-"all" (default) runs Ollama and, when GROQ_API_KEY is set, Groq. Question 10 is a follow-up:
+"all" (default) runs Ollama and, when a Groq key is set (GROQ_API_KEY, or LLM_API_KEY with
+LLM_PROVIDER=groq), Groq. Question 10 is a follow-up:
 10a runs first and is added to a fresh ConversationMemory, then 10b runs with that memory.
 Writes benchmarks/results_<provider>.json and rebuilds benchmarks/results.md from every
 results_*.json present. Answers are never hardcoded or cached.
@@ -30,7 +31,7 @@ from src.llm.pipeline import PipelineResult, run_question
 
 BENCH_DIR = PROJECT_ROOT / "benchmarks"
 RESULTS_MD = BENCH_DIR / "results.md"
-BASELINE_DIR = BENCH_DIR / "history" / "v2"  # v2 = after the Phase 5 review fixes (v1 kept in history/v1)
+BASELINE_DIR = BENCH_DIR / "history" / "v3"  # v3 = Phase 7 fixes (v1, v2 kept in history/)
 RATE_LIMIT_WAIT_S = 60
 PREVIEW_ROWS = 50  # result rows stored per question in results_<provider>.json
 
@@ -141,7 +142,7 @@ def provider_section(run: dict[str, Any]) -> list[str]:
 
 
 def comparison_section(runs: list[dict[str, Any]], baseline_dir: Path = BASELINE_DIR) -> list[str]:
-    """Markdown "v2 -> v3" table comparing each provider's totals with the saved v2 baseline.
+    """Markdown "v3 -> v4" table comparing each provider's totals with the saved v3 baseline.
 
     Args:
         runs: Current provider runs (saved JSON).
@@ -150,17 +151,22 @@ def comparison_section(runs: list[dict[str, Any]], baseline_dir: Path = BASELINE
     Returns:
         Markdown lines (empty when no provider has a baseline).
     """
-    lines = ["## v2 -> v3 comparison", "",
-             "v2 = after the Phase 5 review fixes (`benchmarks/history/v2/`; v1 in `history/v1/`); "
-             "v3 = Phase 7 fixes (FACTS + narrative check).", "",
-             "| Provider | Accuracy v2 -> v3 | Completeness v2 -> v3 | Format v2 -> v3 | Median s v2 -> v3 |",
+    lines = ["## v3 -> v4 comparison", "",
+             "v3 = Phase 7 fixes, FACTS + narrative check (`benchmarks/history/v3/`; v1, v2 in `history/`); "
+             "v4 = Phase 9 hardening (bare-label re-ask, rate-limit retry, 4-call budget).", "",
+             "| Provider | Accuracy v3 -> v4 | Completeness v3 -> v4 | Format v3 -> v4 | Median s v3 -> v4 |",
              "| --- | --- | --- | --- | --- |"]
     rows = 0
     for run in runs:
         path = baseline_dir / f"results_{run['provider']}.json"
         if not path.exists():
             continue
-        old, new = json.loads(path.read_text(encoding="utf-8"))["totals"], run["totals"]
+        baseline = json.loads(path.read_text(encoding="utf-8"))
+        if baseline == run:  # this provider was not re-run: say so instead of comparing v3 with itself
+            lines.append(f"| {run['provider']} / {run['model']} | not re-run (results below are still v3) | - | - | - |")
+            rows += 1
+            continue
+        old, new = baseline["totals"], run["totals"]
         n = new["n"]
         lines.append(f"| {run['provider']} / {run['model']} | {old['accuracy']}/{n} -> {new['accuracy']}/{n} | "
                      f"{old['completeness']}/{2 * n} -> {new['completeness']}/{2 * n} | "
@@ -202,7 +208,7 @@ def main() -> None:
     args = parser.parse_args()
     providers = ["ollama", "groq"] if args.provider == "all" else [args.provider]
     if "groq" in providers and get_groq_settings() is None:
-        print("Skipping groq: GROQ_API_KEY is not set.")
+        print("Skipping groq: set GROQ_API_KEY, or LLM_PROVIDER=groq with LLM_API_KEY.")
         providers.remove("groq")
     df, schema = load_inputs()
     for provider in providers:

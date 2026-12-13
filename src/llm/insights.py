@@ -19,6 +19,7 @@ from src.llm.formatting import dataframe_to_markdown, normalize_markdown
 from src.llm.insight_tables import (
     MAX_TABLE_ROWS, build_anomaly_context, build_overview_context, build_trend_context, reference_year,
 )
+from src.llm.call_policy import with_call_budget
 from src.llm.llm_client import LLMError
 
 if TYPE_CHECKING:
@@ -113,6 +114,7 @@ def build_insight_messages(title: str, tables: dict[str, pd.DataFrame],
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
+@with_call_budget
 def run_insight(kind: InsightKind, df: pd.DataFrame, client: ChatClient) -> InsightResult:
     """Compute the tables for a preset and ask the LLM for the narrative.
 
@@ -140,6 +142,8 @@ def run_insight(kind: InsightKind, df: pd.DataFrame, client: ChatClient) -> Insi
         messages = build_insight_messages(title, out.tables, OUTLINES[kind])
         reply = client.chat(messages, max_tokens=INSIGHT_MAX_TOKENS)
         out.markdown = normalize_markdown(reply.text.strip())
+        if getattr(reply, "fallback", False):
+            out.markdown += f"\n\n_Answered by fallback model {reply.model}_"
     except LLMError as exc:
         out.error = exc.user_message
     out.elapsed_s = round(time.perf_counter() - start, 3)

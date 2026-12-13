@@ -15,6 +15,7 @@ from collections.abc import Callable
 import numpy as np
 import pandas as pd
 
+from scripts.perf_app import app_section, feature_timings, first_run_seconds, server_ready_seconds
 from scripts.run_sample_queries import SAMPLE_QUERIES, run_query
 from src.config import DATA_PROCESSED_DIR, DATASET_PATH, DOCS_DIR, LARGE_DATASET_ROWS, QUERY_TARGET_MS
 from src.data.cleaning import clean_dataset
@@ -237,11 +238,16 @@ def main() -> None:
     query = query_benchmark(df)
     storage = storage_benchmark(raw)
     dtypes = dtype_benchmark(raw)
-    OUTPUT_PATH.write_text(build_document(info, query, storage, dtypes, len(df)), encoding="utf-8")
+    features, ready_s, first_run_s = feature_timings(df), server_ready_seconds(), first_run_seconds()
+    document = build_document(info, query, storage, dtypes, len(df)).rstrip("\n") + "\n" + app_section(
+        features, ready_s, first_run_s)
+    OUTPUT_PATH.write_text(document, encoding="utf-8")
     print("Q3 filtered aggregation (ms): " + ", ".join(f"{k}={v:.2f}" for k, v in query.items()))
     for name, s in storage.items():
         print(f"{name}: file {s['file_mb']:.2f} MB, load {s['load_ms']:.2f} ms, memory {s['memory_mb']:.2f} MB")
     print("Memory by dtype (MB): " + ", ".join(f"{k}={v:.2f}" for k, v in dtypes.items()))
+    print(f"Cold start: server ready {ready_s:.2f} s, first full run {first_run_s:.2f} s")
+    print("D5/D6 without LLM (ms): " + ", ".join(f"{k}={v:.1f}" for k, v in features.items()))
     print(f"Performance report written to {OUTPUT_PATH}")
 
 

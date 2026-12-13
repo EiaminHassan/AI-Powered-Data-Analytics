@@ -7,7 +7,7 @@ Streamlit Secrets when deployed). The API key is never printed or logged.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -50,23 +50,44 @@ DEFAULT_GROQ_REASONING_EFFORT = "low"
 GROQ_MIN_MAX_TOKENS = 2000  # reasoning tokens count against max_tokens; keep room for the visible reply
 
 
-@dataclass(frozen=True)
+def mask_secret(value: str | None) -> str:
+    """Describe a secret by presence and length only (never any of its characters).
+
+    Args:
+        value: The secret, or None.
+
+    Returns:
+        "<not set>" or e.g. "<set, 56 chars>".
+    """
+    return f"<set, {len(value)} chars>" if value else "<not set>"
+
+
+@dataclass(frozen=True, repr=False)
 class LLMSettings:
     """Connection settings for an OpenAI-compatible LLM endpoint.
 
-    The api_key field is excluded from repr so it never appears in logs or tracebacks.
+    repr()/str() mask the api_key (presence and length only), so it never appears in logs or tracebacks.
     reasoning_effort and min_max_tokens are optional and only used for reasoning models:
     when set, the client sends extra_body={"reasoning_effort": ...} and raises every
-    max_tokens request to at least min_max_tokens.
+    max_tokens request to at least min_max_tokens. fallback_model (LLM_FALLBACK_MODEL, optional) is
+    called once when the primary model stays rate-limited.
     """
 
     provider: str
     base_url: str
     model: str
-    api_key: str = field(repr=False)
+    api_key: str
     timeout_seconds: float
     reasoning_effort: str | None = None
     min_max_tokens: int | None = None
+    fallback_model: str | None = None
+
+    def __repr__(self) -> str:
+        """All fields except the key, which is masked."""
+        return (f"LLMSettings(provider={self.provider!r}, base_url={self.base_url!r}, model={self.model!r}, "
+                f"api_key={mask_secret(self.api_key)}, timeout_seconds={self.timeout_seconds!r}, "
+                f"reasoning_effort={self.reasoning_effort!r}, min_max_tokens={self.min_max_tokens!r}, "
+                f"fallback_model={self.fallback_model!r})")
 
 
 def _env(name: str, default: str) -> str:
@@ -119,7 +140,7 @@ def get_llm_settings() -> LLMSettings:
     """Build LLM settings from environment variables with safe Ollama defaults.
 
     Reads LLM_PROVIDER, LLM_BASE_URL, LLM_MODEL, LLM_API_KEY and LLM_TIMEOUT_SECONDS, plus the
-    optional LLM_REASONING_EFFORT and LLM_MIN_MAX_TOKENS (both unset by default).
+    optional LLM_REASONING_EFFORT, LLM_MIN_MAX_TOKENS and LLM_FALLBACK_MODEL (all unset by default).
 
     Returns:
         An immutable LLMSettings instance.
@@ -132,7 +153,27 @@ def get_llm_settings() -> LLMSettings:
         timeout_seconds=_parse_timeout(_env("LLM_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT_SECONDS))),
         reasoning_effort=_env("LLM_REASONING_EFFORT", "") or None,
         min_max_tokens=_parse_optional_int(_env("LLM_MIN_MAX_TOKENS", "")),
+        fallback_model=_env("LLM_FALLBACK_MODEL", "") or None,
     )
+
+
+def llm_setup_hint() -> str | None:
+    """Why the AI features cannot run yet, or None when the LLM is configured.
+
+    The LLM counts as configured when LLM_PROVIDER is set and, for any provider other than Ollama, LLM_API_KEY
+    is set too. Call it after the Streamlit secrets were copied into the environment.
+
+    Returns:
+        A short setup hint for the AI tabs, or None.
+    """
+    provider = _env("LLM_PROVIDER", "").lower()
+    if provider and (provider == "ollama" or _env("LLM_API_KEY", "")):
+        return None
+    missing = "LLM_API_KEY" if provider else "LLM_PROVIDER"
+    return (f"The AI features are not set up yet ({missing} is missing). Locally: copy .env.example to .env "
+            "and fill in the LLM settings. On Streamlit Cloud: add LLM_PROVIDER, LLM_BASE_URL, LLM_MODEL and "
+            "LLM_API_KEY under App settings -> Secrets, then reboot the app. See README, \"LLM configuration\". "
+            "The Overview and Explore tabs work without an LLM.")
 
 
 def get_context_tokens() -> int:
@@ -154,21 +195,29 @@ def get_groq_settings() -> LLMSettings | None:
     """Build Groq settings from GROQ_API_KEY and GROQ_MODEL, if a key is configured.
 
     Used by scripts that compare providers side by side; the app itself uses get_llm_settings().
+    When GROQ_API_KEY is unset but the app itself is configured for Groq (LLM_PROVIDER=groq), the app's
+    LLM_API_KEY, LLM_MODEL and LLM_REASONING_EFFORT are used instead, so one Groq key serves both.
     Groq's reasoning models get reasoning_effort "low" (override with GROQ_REASONING_EFFORT) and a
     floor of 2000 max tokens.
 
     Returns:
-        LLMSettings for Groq's OpenAI-compatible endpoint, or None when GROQ_API_KEY is unset or blank.
+        LLMSettings for Groq's OpenAI-compatible endpoint, or None when no Groq key is configured.
     """
     api_key = _env("GROQ_API_KEY", "")
+    app_uses_groq = _env("LLM_PROVIDER", "").lower() == "groq"
+    if not api_key and app_uses_groq:
+        api_key = _env("LLM_API_KEY", "")
     if not api_key:
         return None
+    model_default = _env("LLM_MODEL", DEFAULT_GROQ_MODEL) if app_uses_groq else DEFAULT_GROQ_MODEL
+    effort_default = (_env("LLM_REASONING_EFFORT", DEFAULT_GROQ_REASONING_EFFORT) if app_uses_groq
+                      else DEFAULT_GROQ_REASONING_EFFORT)
     return LLMSettings(
         provider="groq",
         base_url=GROQ_BASE_URL,
-        model=_env("GROQ_MODEL", DEFAULT_GROQ_MODEL),
+        model=_env("GROQ_MODEL", model_default),
         api_key=api_key,
         timeout_seconds=_parse_timeout(_env("LLM_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT_SECONDS))),
-        reasoning_effort=_env("GROQ_REASONING_EFFORT", DEFAULT_GROQ_REASONING_EFFORT),
+        reasoning_effort=_env("GROQ_REASONING_EFFORT", effort_default),
         min_max_tokens=GROQ_MIN_MAX_TOKENS,
     )

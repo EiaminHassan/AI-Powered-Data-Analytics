@@ -10,6 +10,7 @@ from src.viz.charts import (
     NUMERIC_COLUMNS, SUNBURST_PATHS, animated_region_bar, correlation_heatmap, default_log_scale, distribution,
     drilldown_bar, scatter_regression, sunburst,
 )
+from src.ui.filters import show_empty_state
 from src.viz.distribution import can_use_log
 
 SPLIT_COLUMNS: tuple[str, ...] = ("Region", "Category", "Customer_Segment", "Order_Status", "Shipping_Method")
@@ -127,6 +128,8 @@ def render_explore_tab(df: pd.DataFrame) -> None:
     Returns:
         None.
     """
+    if show_empty_state(df):
+        return
     st.plotly_chart(correlation_heatmap(df), width="stretch")
     st.divider()
     _distribution_section(df)

@@ -7,71 +7,17 @@ so reruns are byte-identical.
 
 from __future__ import annotations
 
-from typing import Any, Iterable
-
 import pandas as pd
 
+from scripts.dataset_checks import (  # noqa: F401 - re-exported for callers of this script
+    MONTH_NAMES, TOLERANCE, calendar_mismatches, counts, fmt_int, fmt_num, formula_violations, hierarchy, md_table,
+    month_season, season_summary,
+)
 from src.config import DOCS_DIR
 from src.data.loader import load_dataset
 
 OUTPUT_PATH = DOCS_DIR / "data_facts.md"
-TOLERANCE = 0.02
 VALUE_COUNT_COLUMNS = ("Customer_Gender", "Customer_Segment", "Shipping_Method", "Payment_Method", "Order_Status")
-MONTH_NAMES = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
-
-def md_table(headers: Iterable[Any], rows: Iterable[Iterable[Any]]) -> str:
-    """Render a Markdown table with plain string formatting.
-
-    Args:
-        headers: Column titles.
-        rows: Table rows, one iterable of cells per row.
-
-    Returns:
-        The Markdown table as text.
-    """
-    head = [str(h) for h in headers]
-    lines = ["| " + " | ".join(head) + " |", "|" + "|".join("---" for _ in head) + "|"]
-    lines += ["| " + " | ".join(str(cell) for cell in row) + " |" for row in rows]
-    return "\n".join(lines)
-
-
-def fmt_num(value: float) -> str:
-    """Format a number with thousands separators and 2 decimals.
-
-    Args:
-        value: Number to format.
-
-    Returns:
-        Formatted text.
-    """
-    return f"{value:,.2f}"
-
-
-def fmt_int(value: int) -> str:
-    """Format an integer count with thousands separators, e.g. 2,687.
-
-    Args:
-        value: Count to format.
-
-    Returns:
-        Formatted text.
-    """
-    return f"{int(value):,}"
-
-
-def counts(series: pd.Series) -> list[tuple[str, str]]:
-    """Value counts sorted by count descending, then value ascending (deterministic).
-
-    Args:
-        series: Values to count.
-
-    Returns:
-        List of (value, formatted count) pairs.
-    """
-    vc = series.astype(str).value_counts()
-    ordered = sorted(((str(k), int(v)) for k, v in vc.items()), key=lambda kv: (-kv[1], kv[0]))
-    return [(value, fmt_int(n)) for value, n in ordered]
 
 
 def _section_overview(df: pd.DataFrame) -> str:
@@ -106,24 +52,6 @@ def _section_customers(df: pd.DataFrame) -> str:
         f"- Orders per customer: min {int(per_customer.min())}, median {per_customer.median():g}, "
         f"max {int(per_customer.max())}\n"
     )
-
-
-def hierarchy(df: pd.DataFrame, parent: str, child: str) -> list[tuple[str, list[tuple[str, int]]]]:
-    """Group child values (with order counts) under each parent value.
-
-    Args:
-        df: The dataset.
-        parent: Parent column, e.g. Region.
-        child: Child column, e.g. Country.
-
-    Returns:
-        List of (parent value, [(child value, count), ...]) sorted by name.
-    """
-    grouped = df.groupby([parent, child], observed=True).size()
-    result: dict[str, list[tuple[str, int]]] = {}
-    for (p, c), n in grouped.items():
-        result.setdefault(str(p), []).append((str(c), int(n)))
-    return [(p, sorted(children)) for p, children in sorted(result.items())]
 
 
 def _section_geography(df: pd.DataFrame) -> str:
@@ -172,26 +100,6 @@ def _section_status(df: pd.DataFrame) -> str:
     return "## 8. Order status totals\n\n" + md_table(("Order_Status", "Orders", "Revenue", "Profit"), rows) + "\n"
 
 
-def formula_violations(df: pd.DataFrame) -> dict[str, int]:
-    """Count rows where each formula differs by more than TOLERANCE.
-
-    Args:
-        df: The dataset.
-
-    Returns:
-        Mapping of formula text to number of violating rows.
-    """
-    revenue = df["Unit_Price"] * df["Quantity"] * (1 - df["Discount"])
-    margin = df["Profit"] / df["Revenue"] * 100
-    checks = {
-        "Revenue = Unit_Price * Quantity * (1 - Discount)": revenue - df["Revenue"],
-        "Profit = Revenue - Cost": df["Revenue"] - df["Cost"] - df["Profit"],
-        "Profit_Margin_% = Profit / Revenue * 100": margin - df["Profit_Margin_%"],
-        "Profit = Revenue - Cost - Shipping_Cost": df["Revenue"] - df["Cost"] - df["Shipping_Cost"] - df["Profit"],
-    }
-    return {name: int((diff.abs() > TOLERANCE).sum()) for name, diff in checks.items()}
-
-
 def _section_formulas(violations: dict[str, int], n_rows: int) -> str:
     """Section i: formula checks."""
     rows = [(f"`{name}`", f"{n:,} / {n_rows:,}") for name, n in violations.items()]
@@ -200,41 +108,6 @@ def _section_formulas(violations: dict[str, int], n_rows: int) -> str:
         + md_table(("Formula", "Rows violating"), rows)
         + "\n"
     )
-
-
-def calendar_mismatches(df: pd.DataFrame) -> dict[str, int]:
-    """Count Year, Month and Quarter values that disagree with Order_Date.
-
-    Args:
-        df: The dataset.
-
-    Returns:
-        Mapping of check name to mismatch count.
-    """
-    dates = df["Order_Date"]
-    quarter = "Q" + dates.dt.quarter.astype(str)
-    return {
-        "Year vs Order_Date year": int((df["Year"] != dates.dt.year).sum()),
-        "Month vs Order_Date month": int((df["Month"] != dates.dt.month).sum()),
-        "Quarter vs calendar quarter of Order_Date": int((df["Quarter"].astype(str) != quarter).sum()),
-    }
-
-
-def month_season(df: pd.DataFrame) -> list[tuple[int, str, str]]:
-    """List the Season values observed for each Month.
-
-    Args:
-        df: The dataset.
-
-    Returns:
-        Rows of (month number, month name, "Season (count), ...").
-    """
-    grouped = df.groupby(["Month", "Season"], observed=True).size()
-    rows = []
-    for month in sorted(df["Month"].unique()):
-        seasons = sorted((str(s), int(n)) for (m, s), n in grouped.items() if m == month)
-        rows.append((int(month), MONTH_NAMES[month - 1], ", ".join(f"{s} ({fmt_int(n)})" for s, n in seasons)))
-    return rows
 
 
 def _section_calendar(mismatches: dict[str, int], season_rows: list[tuple[int, str, str]], n_rows: int) -> str:
@@ -261,25 +134,6 @@ def _section_describe(df: pd.DataFrame) -> str:
     rows = [(f"`{col}`", fmt_int(desc.loc[col, "count"]), *(cell(col, desc.loc[col, s]) for s in stats))
             for col in desc.index]
     return "## 11. Numeric summary (describe)\n\n" + md_table(("Column", "count", *stats), rows) + "\n"
-
-
-def season_summary(season_rows: list[tuple[int, str, str]]) -> str:
-    """Summarise which months map to each season, in calendar order from December.
-
-    Seasons come out as Winter, Spring, Summer, Fall, each listing its months from the
-    season's first month, e.g. "Winter: Dec, Jan, Feb".
-
-    Args:
-        season_rows: Output of month_season.
-
-    Returns:
-        One-line summary text.
-    """
-    by_season: dict[str, list[str]] = {}
-    for _, name, seasons in sorted(season_rows, key=lambda row: row[0] % 12):  # Dec, Jan, ..., Nov
-        for part in seasons.split(", "):
-            by_season.setdefault(part.split(" (")[0], []).append(name)
-    return "; ".join(f"{s}: {', '.join(months)}" for s, months in by_season.items())
 
 
 def _section_answers(df: pd.DataFrame, violations: dict[str, int], mismatches: dict[str, int],

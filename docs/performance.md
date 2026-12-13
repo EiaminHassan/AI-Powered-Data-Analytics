@@ -19,11 +19,11 @@ Query: Europe only, Discount 0.3-0.5, Order_ID count, Profit sum and Profit_Marg
 
 | Measure | ms |
 |---|---:|
-| Cold first call | 6.22 |
-| Warm min | 4.45 |
-| Warm median | 5.01 |
-| Warm p95 | 6.43 |
-| Warm max | 8.81 |
+| Cold first call | 6.30 |
+| Warm min | 4.33 |
+| Warm median | 4.50 |
+| Warm p95 | 5.51 |
+| Warm max | 9.03 |
 
 Target: under 500 ms (judged on warm p95). Result: **PASS**.
 
@@ -33,8 +33,8 @@ Load time is the median of 5 runs. CSV load uses `load_dataset()` (header check,
 
 | Format | File size (MB) | Load time (ms) | In-memory size (MB) |
 |---|---:|---:|---:|
-| CSV | 1.86 | 33.39 | 1.12 |
-| Parquet | 0.52 | 9.40 | 1.12 |
+| CSV | 1.86 | 29.46 | 1.12 |
+| Parquet | 0.52 | 8.25 | 1.12 |
 
 ## In-memory size by dtype of the 12 categorical columns
 
@@ -46,4 +46,26 @@ Load time is the median of 5 runs. CSV load uses `load_dataset()` (header check,
 
 ## Trade-offs
 
-Parquet stores the same 10,000 rows in 0.52 MB instead of 1.86 MB (3.6x smaller) and loads in 9.4 ms instead of 33.4 ms (3.6x faster), because it is columnar, compressed and keeps the dtypes, so no date parsing or category conversion is needed. Category dtypes cut the in-memory size from 2.83 MB (plain str) to 1.12 MB (61% less), since each of the 12 low-cardinality text columns stores small integer codes plus one copy of each label. At 10,000 rows the absolute gains are only 24 ms per load, 1.34 MB on disk and 1.72 MB in memory, so the CSV stays the source file: it is human-readable, diff-friendly in Git, the format the assignment supplies, and the loader validates its header on every load. Parquet and chunked CSV reading (above 1,000,000 rows) are the documented path if the data grows.
+Parquet stores the same 10,000 rows in 0.52 MB instead of 1.86 MB (3.6x smaller) and loads in 8.2 ms instead of 29.5 ms (3.6x faster), because it is columnar, compressed and keeps the dtypes, so no date parsing or category conversion is needed. Category dtypes cut the in-memory size from 2.83 MB (plain str) to 1.12 MB (61% less), since each of the 12 low-cardinality text columns stores small integer codes plus one copy of each label. At 10,000 rows the absolute gains are only 21 ms per load, 1.34 MB on disk and 1.72 MB in memory, so the CSV stays the source file: it is human-readable, diff-friendly in Git, the format the assignment supplies, and the loader validates its header on every load. Parquet and chunked CSV reading (above 1,000,000 rows) are the documented path if the data grows.
+
+## App cold start (headless)
+
+| Measure | Seconds |
+|---|---:|
+| `streamlit run app.py` until `/_stcore/health` is "ok" | 0.87 |
+| First full script run of `app.py` in a fresh process (AppTest: load + clean data, draw every tab) | 2.94 |
+
+The first number is server start-up; the second is what the first visitor waits for (later reruns reuse the
+cached data). Streamlit Cloud adds container start-up when a sleeping app is woken.
+
+## Compare (D5) and Story (D6) computations without the LLM
+
+Median of 5 runs (3 for the fallback story) on the full cleaned dataset; the LLM is never called.
+
+| Computation | ms |
+|---|---:|
+| Compare 2023 vs 2024 (KPIs, mix, trend, facts) | 12.4 |
+| Compare Europe vs North America (KPIs, mix, trend, facts) | 16.6 |
+| Compare Electronics vs Home & Kitchen (KPIs, mix, trend, facts) | 14.8 |
+| Story facts, all data (4 fact packs) | 41.2 |
+| Story without LLM, all data (facts + 4 charts) | 764.2 |
