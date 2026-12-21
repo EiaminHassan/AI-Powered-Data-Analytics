@@ -15,6 +15,14 @@ features compare any two slices of the data (D5) and write a four-part data stor
 _More chart screenshots: `docs/screenshots/monthly_trend.png`, `grouped_bar.png`, `distribution_box.png`,
 `scatter_margin_discount.png`._
 
+## System architecture
+
+![System architecture](docs/architecture_diagram.png)
+
+The raw CSV is loaded and cleaned by the data layer, and the sidebar filters reduce it to one filtered DataFrame.
+For each question the LLM generates pandas code, the sandbox checks it and runs it on that data, and the answer is
+written and checked against the result before the Streamlit UI shows it.
+
 ## Features
 
 - **Task A, data:** validated CSV loading with explicit dtypes, cleaning and a data-quality card (nulls,

@@ -7,3 +7,9 @@ data/processed/
 .streamlit/secrets.toml
 .DS_Store
 *.log
+
+# Local-only working docs
+CLAUDE.md
+CURRENT_STATUS.md
+HANDOFF.md
+report_input*.zip
